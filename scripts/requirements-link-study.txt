@@ -1,4 +1,4 @@
 # Study only. Never install these into ACS runtime dependencies.
-agent-config-score==0.26.2 --hash=sha256:c12c8db4f9b81ccc79b40729f6e905fe44e50a355399720579e52dc2cd32a88e
+agent-config-score==0.27.0 --hash=sha256:bba1b5201e2d5727242d9b94cae94098b1b5ffcf1260a9b2df97dc6e2a7a122f --hash=sha256:f1d0a9ba2ab0d0f924950458300f2d193a305d074cefa201dd1de40169ba41d9
 markdown-it-py==3.0.0 --hash=sha256:355216845c60bd96232cd8d8c40e8f9765cc86f46880e43a8fd22dc1a1a8cab1
 mdurl==0.1.2 --hash=sha256:84008a41e51615a49fc9966191ff91509e3c40b939176e643fd50a5c2196b8f8
