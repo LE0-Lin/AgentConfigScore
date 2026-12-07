@@ -97,10 +97,10 @@ covers setup, exits and troubleshooting.
 
 ## Release status
 
-v0.27.0 Beta includes local lint, baseline-governed regression checks, auditable
+v0.27.1 Beta includes local lint, baseline-governed regression checks, auditable
 exceptions, reports, safeguard review and opt-in Cursor attachment/coverage
 analysis. The Cursor profile is a bounded static prediction with explicit
-unknowns. See the [release and upgrade notes](https://github.com/LE0-Lin/AgentConfigScore/blob/main/docs/releases/v0.27.0.md).
+unknowns. See the [release and upgrade notes](https://github.com/LE0-Lin/AgentConfigScore/blob/main/docs/releases/v0.27.1.md).
 
 ## Cursor attachment changes
 
@@ -118,7 +118,7 @@ For a declared API-only task:
 From a repository checkout, install the package and run the synthetic example:
 
 ```bash
-python -m pip install --upgrade "agent-config-score==0.27.0"
+python -m pip install --upgrade "agent-config-score==0.27.1"
 agent-config-score scope compare \
   examples/cursor-scope-impact/base examples/cursor-scope-impact/narrowed \
   --target src/api/service.py --fail-on-lost-directives --fail-on-unknown

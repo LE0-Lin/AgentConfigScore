@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v0.27.1
+
 - Extend `examples/approval-gate/` with `scoped_gate.py` for real,
   prefix-scoped `delete_file` and `overwrite_file` operations with unified diff
   previews, before/after SHA-256 approval binding, protected guardrail/Git path
