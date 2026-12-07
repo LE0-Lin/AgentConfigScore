@@ -196,6 +196,26 @@ The dedicated Cursor profile models root `.cursor/rules/` separately and treats
 plain `.md` as ignored there. See [scope/override handling](https://github.com/LE0-Lin/AgentConfigScore/blob/main/docs/reference.md#nested-agentsmd-scopes-and-overrides)
 and [copy-ready templates](https://github.com/LE0-Lin/AgentConfigScore/blob/main/examples/README.md).
 
+<!-- acs-challenge-review:start -->
+<a id="safety-review-start-here"></a>
+<a id="safety-review-evidence"></a>
+
+## Deletion-approval & safeguard prototype
+
+Alongside static instruction review, the repository includes an optional
+[deletion-approval walkthrough](https://github.com/LE0-Lin/AgentConfigScore/blob/main/docs/ai-safety-challenge.md)
+([one-minute video](https://github.com/LE0-Lin/AgentConfigScore/blob/main/assets/agent-config-score-approval.mp4) ·
+[rerun commands](https://github.com/LE0-Lin/AgentConfigScore/blob/main/docs/ai-safety-challenge.md#run-and-inspect))
+pairing pre-merge CI regression gates with a separate, host-controlled approval executor:
+
+| Layer | Mechanism & evidence |
+|---|---|
+| Pre-merge CI gate | Compares candidate instructions against a trusted baseline policy and blocks recognized safeguard removals or polarity flips—even when both numeric scores remain 100 ([walkthrough](https://github.com/LE0-Lin/AgentConfigScore/blob/main/docs/ai-safety-challenge.md#1-catch-the-configuration-regression)). |
+| Host approval boundary | Isolated [example hosts](https://github.com/LE0-Lin/AgentConfigScore/blob/main/examples/approval-gate/README.md) enforce single-use, expiring operator tokens bound to exact file hashes—both `gate.py` for disposable files ([12 scripted cases](https://github.com/LE0-Lin/AgentConfigScore/blob/main/examples/approval-gate/recorded/result.md)) and `scoped_gate.py` for prefix-scoped `delete_file` / `overwrite_file` actions with diff previews and sanitized JSONL audit logs. |
+| Scope & boundaries | Installing the CLI performs static analysis only and does not intercept live agent runtime actions; see [self-use checks](https://github.com/LE0-Lin/AgentConfigScore/blob/main/docs/self-use-check.md) and [prototype boundaries](https://github.com/LE0-Lin/AgentConfigScore/blob/main/docs/ai-safety-challenge.md#scope-of-the-prototype). |
+
+<!-- acs-challenge-review:end -->
+
 ## Evidence and limits
 
 - Maintained synthetic contracts and negative controls check defined behavior.
