@@ -115,3 +115,32 @@ Windows uses the other recorded signals. No raw token is written to reports.
 These are development controls, not independent accuracy evidence or a claim
 that arbitrary irreversible actions are prevented. Production adoption needs
 review of the host, its tools, approver authentication and execution boundary.
+
+## Scoped repository action gate (`scoped_gate.py`)
+
+Following external review feedback ([#108](https://github.com/LE0-Lin/AgentConfigScore/issues/108)),
+[scoped_gate.py](scoped_gate.py) extends the disposable-file prototype to
+caller-declared repository prefixes (`allowed_prefixes`), supporting both
+`delete_file` and `overwrite_file`:
+
+- **Explicit scope & protected files:** operations outside `allowed_prefixes`
+  are denied, and `.git/`, `.github/workflows/`, `.agentconfigscore.json`,
+  `.agentconfigscoreignore`, and supported coding-agent instruction files
+  (`AGENTS.md`, `CLAUDE.md`, `.cursor/rules/`, etc.) are always refused—even
+  inside an allowed directory—so an agent cannot weaken its own guardrails.
+- **Unified diff & dual-hash binding:** `preview_overwrite` renders a unified
+  diff, and `approve_overwrite` binds an expiring, single-use token to the
+  exact `(action, path, before_snapshot, after_sha256)`. Swapping either the
+  original file or the proposed payload after approval is rejected.
+- **Sanitized audit log:** optional JSONL logging records every `denied`,
+  `executed`, and `error` decision with SHA-256 hashes, never raw tokens or
+  file contents.
+
+Run its regression suite with:
+
+```bash
+python -m unittest discover -s tests -p test_scoped_action_gate.py -v
+```
+
+The same host trust boundaries apply: `scoped_gate.py` is example host code,
+not an OS sandbox or an ACS runtime interceptor.

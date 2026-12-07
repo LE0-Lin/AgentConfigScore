@@ -2,7 +2,6 @@
 
 English | [简体中文](https://github.com/LE0-Lin/AgentConfigScore/blob/main/README.simplified.md) | [繁體中文](https://github.com/LE0-Lin/AgentConfigScore/blob/main/README.traditional.md)
 
-
 <p align="center">
   <img src="https://raw.githubusercontent.com/LE0-Lin/AgentConfigScore/main/assets/agent-config-score.svg?v=0.24.0" alt="AgentConfigScore compares baseline and candidate coding-agent instructions" width="100%" />
 </p>
@@ -29,11 +28,14 @@ decisions. No model API or runtime dependencies are needed.
 
 [Setup demo](#quick-start) · [Workflow diagram](#what-it-helps-you-review) · [Score history demo](#score-history-demo) · [Visual gallery](https://github.com/LE0-Lin/AgentConfigScore/blob/main/docs/visual-tour.md)
 
-[Deletion approval prototype](https://github.com/LE0-Lin/AgentConfigScore/blob/main/docs/ai-safety-challenge.md):
-replay a lost approval requirement, repair its coverage, and try a separate
-approval-gated executor on disposable files. Includes scripted cases and explicit host trust boundaries.
-The walkthrough now includes a [one-minute video](https://github.com/LE0-Lin/AgentConfigScore/blob/main/assets/agent-config-score-approval.mp4)
-and a separately labeled assistant-operated smoke record.
+[Execution-path approval prototypes](https://github.com/LE0-Lin/AgentConfigScore/blob/main/examples/approval-gate/README.md):
+pair static configuration regression checks with separate host-controlled
+approval gates (`gate.py` for disposable files and `scoped_gate.py` for
+prefix-scoped `delete_file` / `overwrite_file` operations with diff previews and
+audit logs). Also listed in
+[Awesome AI Safety Projects](https://github.com/drawerrr-challenge/awesome-ai-safety-projects)
+([walkthrough video](https://github.com/LE0-Lin/AgentConfigScore/blob/main/assets/agent-config-score-approval.mp4),
+[case notes](https://github.com/LE0-Lin/AgentConfigScore/blob/main/docs/ai-safety-challenge.md)).
 
 The demo uses v0.24.0 on a local fixture. Adding a remote-shell instruction
 lowers the score from 100 to 82, identifies `AGENTS.md:5`, and fails the
@@ -51,7 +53,6 @@ development replay that caught a new warning before merge. The new path
 behavior is included in v0.26.2, with retained before/after evidence.
 The [feedback-to-delivery map](https://github.com/LE0-Lin/AgentConfigScore/blob/main/docs/feedback-to-delivery.md)
 connects a public maintainer request to implemented features and their limits.
-
 
 ## What it helps you review
 
@@ -210,7 +211,7 @@ pairing pre-merge CI regression gates with a separate, host-controlled approval 
 | Layer | Mechanism & evidence |
 |---|---|
 | Pre-merge CI gate | Compares candidate instructions against a trusted baseline policy and blocks recognized safeguard removals or polarity flips—even when both numeric scores remain 100 ([walkthrough](https://github.com/LE0-Lin/AgentConfigScore/blob/main/docs/ai-safety-challenge.md#1-catch-the-configuration-regression)). |
-| Host approval boundary | An isolated [example host](https://github.com/LE0-Lin/AgentConfigScore/blob/main/examples/approval-gate/README.md) refuses `delete_file` without a single-use, unexpired operator token bound to the exact target and reviewed file hash ([12 scripted cases](https://github.com/LE0-Lin/AgentConfigScore/blob/main/examples/approval-gate/recorded/result.md)). |
+| Host approval boundary | Isolated [example hosts](https://github.com/LE0-Lin/AgentConfigScore/blob/main/examples/approval-gate/README.md) enforce single-use, expiring operator tokens bound to exact file hashes—both `gate.py` for disposable files ([12 scripted cases](https://github.com/LE0-Lin/AgentConfigScore/blob/main/examples/approval-gate/recorded/result.md)) and `scoped_gate.py` for prefix-scoped `delete_file` / `overwrite_file` actions with diff previews and sanitized JSONL audit logs. |
 | Scope & boundaries | Installing the CLI performs static analysis only and does not intercept live agent runtime actions; see [self-use checks](https://github.com/LE0-Lin/AgentConfigScore/blob/main/docs/self-use-check.md) and [prototype boundaries](https://github.com/LE0-Lin/AgentConfigScore/blob/main/docs/ai-safety-challenge.md#scope-of-the-prototype). |
 
 <!-- acs-challenge-review:end -->
