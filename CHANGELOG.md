@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Extend `examples/approval-gate/` with `scoped_gate.py` for real,
+  prefix-scoped `delete_file` and `overwrite_file` operations with unified diff
+  previews, before/after SHA-256 approval binding, protected guardrail/Git path
+  refusals, and sanitized JSONL audit logs (#108).
+- Retire the temporary post-challenge reviewer banners from the English and
+  Chinese READMEs and link the Awesome AI Safety Projects listing.
 - Tighten prompt-injection and danger-command prohibition context: prevent
   unrelated earlier prohibitions from hiding active directives after
   conjunctions such as `and then`, `and instead`, `, then`, `, and always`, or

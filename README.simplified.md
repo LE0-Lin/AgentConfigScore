@@ -2,27 +2,13 @@
 
 [English](README.md) | 简体中文 | [繁體中文](README.traditional.md)
 
-<!-- acs-safety-overview:start -->
-## 安全方案与验证：从这里开始
-
-**AI Safety Challenge 评委入口：**[观看一分钟演示](assets/agent-config-score-approval.mp4) · [查看证据与限制](#safety-review-evidence) · [复跑演示](docs/ai-safety-challenge.md#run-and-inspect)。
-
-具体场景是：配置改动移除了删除授权保护，代理随后请求删除文件。项目演示两道检查：
-
-- **合并前：**ACS 将指令与可信基线比较；即使前后分数都是 100，也能针对已识别的保护丢失拒绝改动。
-- **删除前：**独立示例宿主在允许单文件操作前，核验操作员签发的授权是否与确切目标及已审核文件状态相符。
-
-发布的 CLI 负责静态审核，安装后不会拦截代理行为。执行器原型依赖受控宿主和稳定工作区。证据分别标注脚本测试、调用方操作观察和仍未验证的真实使用效果。
-
-<!-- acs-safety-overview:end -->
-
 在合并前发现 AI 编程助手指令中的已知退化。
 
 ![远程脚本指令使样例分数从 100 降至 82，新增错误门禁返回 1](https://raw.githubusercontent.com/LE0-Lin/AgentConfigScore/main/assets/agent-config-score-demo.gif?v=terminal-024)
 
 [安装演示](#快速开始) · [分数历史演示](#分数历史演示) · [完整演示图集](docs/visual-tour.md)
 
-[删除审批原型](docs/ai-safety-challenge.md)：复跑审批要求失去覆盖、修复覆盖的配置检查，再体验独立示例执行器对临时文件的审批与删除。包含脚本化案例和明确的宿主信任边界。
+[执行路径审批门禁原型（英文）](examples/approval-gate/README.md)：将静态配置回归检查与独立的宿主审批门禁结合（含一次性临时文件演示 `gate.py` 与面向真实前缀作用域的 `scoped_gate.py`，支持 diff 预览与审计日志）。已收录于 [Awesome AI Safety Projects](https://github.com/drawerrr-challenge/awesome-ai-safety-projects)（[演示说明](docs/ai-safety-challenge.md)）。
 
 演示使用 v0.24.0 扫描本地样例。新增远程脚本指令后，分数从 100 降到 82，工具定位到 `AGENTS.md:5`，新增错误门禁返回 1。图集还保留了取材自已合并 PR 的文件迁移演示，展示前后同为 100 分时的路径复核。[复跑精简 PR 案例](examples/instruction-move/README.md)。
 
@@ -38,22 +24,6 @@ AgentConfigScore 检查 `AGENTS.md`、`CLAUDE.md`、Cursor、Copilot、Gemini �
 ![工作流程图，展示仓库初始化、基线回归检查与报告留存](https://raw.githubusercontent.com/LE0-Lin/AgentConfigScore/main/assets/agent-config-score-workflow.svg?v=0.24.0)
 
 它是确定性静态检查器，不是 AI 评委。**A 100 只表示没有命中生效规则，不代表指令有用或绝对安全**（中文文档也不代表规则能理解任意中文语义）。另见[真实文档路径案例（英文）](docs/path-case-study.md)。
-
-<!-- acs-challenge-review:start -->
-<a id="safety-review-evidence"></a>
-
-## 安全证据与复跑入口
-
-AgentConfigScore 审核持久化代理指令的改动。安全演示把静态检查与一个**独立、由宿主控制的删除授权门禁**结合，实际操作仅涉及一个可丢弃的演示文件。
-
-| 评审内容 | 方案与证据 |
-|---|---|
-| 项目与问题 | 指令改动可能移除授权要求，或让它不再覆盖目标，而前后分数仍是 100。[配置回归演示](docs/ai-safety-challenge.md#1-catch-the-configuration-regression)展示约束失去覆盖、审核失败和修复。 |
-| 安全机制 | 配置好的 CI 使用已审核的基线策略阻止已识别的退化。独立示例宿主要求 `delete_file` 提供与目标及已审核文件状态相符、未过期且未使用的授权；授权由操作员签发，代理填写 `approved: true` 无法自行授权。[执行器与信任边界](examples/approval-gate/README.md)。 |
-| 演示与支持证据 | [一分钟渲染视频](assets/agent-config-score-approval.mp4)、[12 个脚本化宿主操作案例及保留结果](examples/approval-gate/recorded/result.md)、[复跑命令](docs/ai-safety-challenge.md#run-and-inspect)。[仓库自测](docs/self-use-check.md)另行保留具体检出与高分盲区。报告记录工具版本和输入；视频由保留报告渲染，不是实时代理操作录屏。 |
-| 局限 | 安装 ACS 不会拦截代理行为。执行器是独立的单文件原型，需要稳定工作区，以及禁止其他执行通道的宿主；它不是操作系统沙箱。脚本案例及另行标注的调用方操作记录，均不证明独立代理安全、通用准确率或外部持续使用效果。[完整范围与限制](docs/ai-safety-challenge.md#scope-of-the-prototype)。 |
-
-<!-- acs-challenge-review:end -->
 
 ## 快速开始
 
