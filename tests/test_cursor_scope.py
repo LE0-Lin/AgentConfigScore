@@ -201,11 +201,10 @@ class CursorScopeTests(unittest.TestCase):
     def test_opposition_budget_failure_is_not_a_partial_clean_report(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            self.write(root, "a.mdc", "---\nalwaysApply: true\n---\ntext\n")
-            candidates = [(1, "Always use tabs.")] * 101 + [(2, "Never use tabs.")] * 100
-            with patch("agent_config_score.scanner._guardrail_policy_context", return_value=(candidates, False)):
-                with self.assertRaises(OSError) as raised:
-                    analyze_cursor_scope(root, ["src/a"])
+            body = "Always use tabs.\n" * 101 + "Never use tabs.\n" * 100
+            self.write(root, "a.mdc", "---\nalwaysApply: true\n---\n" + body)
+            with self.assertRaises(OSError) as raised:
+                analyze_cursor_scope(root, ["src/a"])
             self.assertEqual(raised.exception.errno, errno.E2BIG)
 
     def test_cli_repeat_targets_and_text_explain_unscored_context(self):

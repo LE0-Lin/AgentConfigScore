@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from urllib.parse import quote
+
 from .rules import get_rule
 from .scanner import Finding, Report
 
@@ -37,9 +39,17 @@ def _result(finding: Finding, rule_index: int) -> dict:
         "properties": {"penalty": finding.penalty},
     }
 
-    if finding.file != "(repo)":
+    if finding.locations:
+        locations = [
+            {"physicalLocation": {"artifactLocation": {"uri": quote(loc.file)},
+                                  "region": {"startLine": loc.line}}}
+            for loc in finding.locations
+        ]
+        result["locations"] = locations[:1]
+        result["relatedLocations"] = locations[1:]
+    elif finding.file != "(repo)":
         physical_location = {
-            "artifactLocation": {"uri": finding.file},
+            "artifactLocation": {"uri": quote(finding.file)},
         }
         if finding.line is not None:
             physical_location["region"] = {"startLine": finding.line}

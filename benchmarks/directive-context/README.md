@@ -1,0 +1,167 @@
+# Directive changes on public Markdown files
+
+## Strength and rewrite replay
+
+```bash
+PYTHONPATH=src python benchmarks/directive-context/strength.py /repos
+```
+
+Use `--checkout onnx=/path/to/onnx` for a differently named local repository.
+The script verifies local blobs and prints locations and counts. Run the
+same script with each implementation on `PYTHONPATH`. The source fingerprint
+prefixes below identify the two development builds.
+
+**History.** [history.json](history.json) lists locally available revisions
+in ancestry order. Consecutive entries may span multiple commits. We compared
+21 file pairs across Airflow, Fineract Backoffice UI, ONNX, PowerToys and
+Agent Framework Durable Extension, one file at a time. One Airflow review
+file was outside the coding-agent profile. Both builds produced 34 review
+items. The new build identified two subject changes and returned candidate
+locations for five items, up from three. Two items share ONNX line 24.
+
+- Fineract Backoffice UI, `2eb620a` to `7bfea0c`, AGENTS.md line 53.
+  A prohibition became a description of lint enforcement.
+- ONNX, `703db9d` to `f80ff23`, CLAUDE.md line 24. Softer wording about
+  dependencies came with explicit review and approval requirements.
+- Airflow, `bec35ef` to `c688a6f`, root AGENTS.md. The large rewrite left
+  26 items without a reliable candidate line.
+
+No historical pair produced a `weakened` finding. These examples have no
+independent labels and do not establish recall for real weakening.
+
+**Controlled edits.** The existing complete-sentence selector found ten
+instructions in the pinned Airflow and PyRIT snapshots in [inputs.json](inputs.json).
+We changed each sentence four ways in its original file and recorded
+changes at the baseline line. These are repeated probes of ten sentences.
+
+| Edit | 4c161cd008e4 | b5926fcad0a5 |
+| --- | --- | --- |
+| Rephrase with must / must not | 10 unchanged | 10 unchanged |
+| Replace requirement with should / should not | 10 review | 10 weakened |
+| Add a publishing condition | 10 review | 10 condition_added |
+| Change both modal and workspace | 10 review | 10 review |
+
+## Target review
+
+Run the following from the repository root with local Git objects available
+under project names such as `/repos/airflow` and `/repos/PyRIT`.
+
+```bash
+PYTHONPATH=src python benchmarks/directive-context/targets.py /repos
+PYTHONPATH=src python benchmarks/directive-context/targets.py /repos --legacy
+```
+
+[targets.py](targets.py) checks blob IDs against [inputs.json](inputs.json)
+and five earlier snapshots. The historical comparisons use selected files,
+including the new root AGENTS.md for PowerToys. Missing paths in those
+partial trees are irrelevant to this experiment. Targets are hypothetical.
+
+In the historical pairs, Airflow's UI directory change produced one review.
+PowerToys produced three reviews in its shorter Copilot file. One matched
+AGENTS.md line 59. The remaining three pairs produced no directive changes.
+These observations have no independent labels.
+
+We also made eleven controlled edits to pinned documents. Every score
+delta was zero. The ordinary comparison caught the Airflow polarity flip.
+Target review gave the following additional distinctions.
+
+| Edited input | Observed result |
+| --- | --- |
+| Airflow root prohibition at line 271 | Deletion was missing, reformatting retained, paraphrase marked for review, reversal reported in both targets. |
+| Airflow move | Moving into providers preserved only the providers target. Moving to CLAUDE.md left both AGENTS targets missing with a cross-profile match. |
+| PyRIT frontend guide | Narrowing ts/tsx to ts lost 56 recognized subjects for tsx only. An unsupported character class gave unknown scope. |
+| ONNX | Narrowing the definitions rule affected two subjects under nn and none under math. Reflowing a label instruction preserved it. Changing the wrapped operand prompted review. |
+
+The counts describe this grammar and these inputs. They do not measure
+agent behavior or the importance of the affected subjects.
+
+## Earlier context replay
+
+A maintainer needs a policy reversal to survive a formatting edit. Quoting the
+old policy in an example should not create a second instruction. This replay
+compares the scanner at `c6fb825` (v0.27.1) with the development build identified
+in [results.json](results.json). Both report the same package version, so use
+the source fingerprints to distinguish them.
+
+## Results
+
+[replay.py](replay.py) scans each original document in isolation. Neither build
+reported a contradiction on those originals. We then edited the documents in
+temporary directories and compared the corresponding findings.
+
+| Change near the start of the document | Baseline | Development | Desired |
+|---|---:|---:|---:|
+| Put the opposite instruction in a fenced example | 51/51 | 0/51 | No conflict |
+| Put the opposite instruction in a block quote | 51/51 | 0/51 | No conflict |
+| Add the opposite instruction in prose | 51/51 | 51/51 | Conflict |
+| Reverse the directive in prose | 51/51 | 51/51 | Reversal |
+| Reverse the directive and bold its operator | 0/51 | 51/51 | Reversal |
+
+The start probe follows any recognized leading frontmatter. We repeated the
+same five operations at the end of each file. The two example counts were
+unchanged. Each active control produced 51 baseline and 50 development
+findings. PyRIT's `.github/instructions/docs.instructions.md` ends with an
+unmatched opening fence at line 104. Appended prose falls inside it. This
+case stays in the denominator.
+
+**Edits to existing sentences.** A separate selector picked complete, short
+lines starting with Always, Never or Do not, optionally after a list marker.
+For each line, the runner reversed and bolded the operator while leaving the
+rest of the document intact. The baseline located 0 of 10 edits. The
+development build located 10 of 10 at the edited line. One came from Airflow
+and nine from three PyRIT documents. [The retained results](results.json)
+include the selected lines and observed reversal locations.
+
+These are controlled mutations, including repeated uses of the same sentence.
+They test the parser's response to edits. They do not estimate natural defect
+rates, independent accuracy or agent behavior. Scores and path findings on the
+isolated documents would be misleading and are excluded.
+
+## Inputs
+
+[inputs.json](inputs.json) pins paths, commits and blob IDs for 51 regular
+files from eight locally available repositories. The sample covers PyRIT (16),
+Airflow (13), PowerToys (11), Agent Framework Durable Extension (4), ONNX (3),
+Transformers (2), SeaTunnel (1) and VS Code Containers (1). It is a convenience
+sample of instruction files, not a complete inventory of each tool's inputs.
+Symlinks and two unavailable Airflow blobs were excluded. The unavailable
+paths were `.agents/skills/magpie-setup/agents.md` and `registry/AGENTS.md`.
+
+Use local Git repositories named after the project component, for example
+`/repos/airflow`. The runner reads only the specified blobs, checks their IDs,
+disables lazy fetching, and stops on missing inputs. No upstream code runs.
+
+```bash
+PYTHONPATH=src python benchmarks/directive-context/replay.py /repos > candidate.json
+PYTHONPATH=/path/to/baseline/src python benchmarks/directive-context/replay.py /repos > baseline.json
+```
+
+Use `--checkout transformers=/other/local/path` for a differently named checkout.
+The JSON includes observations for every document, including misses.
+
+## Scan cost
+
+[measure.py](measure.py) times whole scans, including discovery, indexing and
+rule evaluation. Each pass warms up once and records five calls. We ran
+baseline, development, development, baseline on Windows with CPython 3.12.0.
+Each cell shows the median of ten calls in milliseconds. Fixture creation and
+process startup are outside the timer.
+
+| Generated workload | Baseline (ms) | Development (ms) |
+|---|---:|---:|
+| 100 repetitions of two opposing directives | 23.76 | 15.37 |
+| 300 repetitions | 102.69 | 34.12 |
+| 600 repetitions | 364.73 | 67.02 |
+| 10,000 files, no path references | 1,089.08 | 75.91 |
+| 10,000 files, 300 missing file references | 1,678.06 | 182.42 |
+
+The scored scan groups opposing directives by file and polarity, reuses
+directory entry metadata and indexes candidate suffixes by basename. The
+generated paths have few basename collisions. Repositories with many matching
+names or different filesystem costs may see different results. These runs use
+no persistent cache. Raw samples and finding counts are in [results.json](results.json).
+
+```bash
+PYTHONPATH=src python benchmarks/directive-context/measure.py
+PYTHONPATH=/path/to/baseline/src python benchmarks/directive-context/measure.py
+```

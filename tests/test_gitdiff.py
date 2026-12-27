@@ -32,6 +32,23 @@ def _init_repo(root: Path) -> str:
 
 
 class GitDiffTests(unittest.TestCase):
+    def test_declared_target_is_not_a_baseline_ref(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            _init_repo(root)
+            _git(root, "branch", "-M", "main")
+            _git(root, "checkout", "-q", "-b", "feature")
+            (root / "AGENTS.md").write_text("Always run tests.\n", encoding="utf-8")
+            _git(root, "commit", "-qam", "add policy")
+            (root / "AGENTS.md").write_text("Run tests.\n", encoding="utf-8")
+            for ref in [[], ["HEAD"]]:
+                stdout = io.StringIO()
+                with contextlib.redirect_stdout(stdout):
+                    status = product_main(["diff", *ref, "--target", "src/app.py", "--json", "--path", folder])
+                self.assertEqual(status, 0)
+                view, = json.loads(stdout.getvalue())["directive_review"]["views"]
+                self.assertEqual([c["kind"] for c in view["changes"]], ["review"] if ref else [])
+
     def test_compare_git_ref_detects_uncommitted_regression_and_cleans_worktree(self):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)

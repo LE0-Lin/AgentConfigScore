@@ -1,4 +1,4 @@
-"""Pure, bounded Cursor project-rule activation model; no I/O or scoring.
+"""Bounded, repository-relative file context models without I/O or scoring.
 
 This predicts activation from declared file context, not an observed Cursor run.
 Manual mentions, model selection, user/team rules and runtime settings are unknown.
@@ -200,3 +200,54 @@ def parse_cursor_rule(file: str, text: str) -> CursorRuleModel:
     except (ValueError, RecursionError):
         return CursorRuleModel(file, "unknown", "metadata_or_glob_outside_profile",
                                metadata_lines=tuple(origins), body_line=body_line)
+
+
+def _apply_to(value: str) -> tuple[ScopeGlob, ...]:
+    """Comma-separated paths with at most one literal extension list per path."""
+    if not value or len(value) > MAX_PATTERNS * MAX_PATTERN_LENGTH:
+        raise ScopeInputError("empty or oversized applyTo")
+    patterns = []
+    while True:
+        match = re.match(r"([^,{}]*)(?:\{([^{}]*)\}[ \t]*)?(?:,|$)", value)
+        if not match:
+            raise ScopeInputError("unsupported applyTo")
+        prefix, extensions = match.groups()
+        parts = [prefix.strip()]
+        if extensions is not None:
+            suffixes = extensions.split(",")
+            if (not prefix.endswith(".") or len(suffixes) < 2
+                    or not all(re.fullmatch(r"[A-Za-z0-9_-]+", item) for item in suffixes)):
+                raise ScopeInputError("unsupported extension list")
+            parts = [prefix.strip() + item for item in suffixes]
+        if len(patterns) + len(parts) > MAX_PATTERNS:
+            raise ScopeInputError("pattern limit")
+        patterns.extend(ScopeGlob.parse(part) for part in parts)
+        if not match[0].endswith(","):
+            return tuple(patterns)
+        value = value[match.end():]
+
+
+def copilot_scope(text: str) -> tuple[str, tuple[ScopeGlob, ...]]:
+    """Static coding-agent subset. Ambiguous YAML cannot establish coverage."""
+    lines = text.lstrip("\ufeff").splitlines()
+    if lines and lines[0] == "---":
+        fields = {}
+        try:
+            for line in lines[1:MAX_HEADER_LINES + 1]:
+                if line == "---":
+                    patterns = _apply_to(fields.get("applyTo", ""))
+                    if fields.get("excludeAgent") == "coding-agent":
+                        return "inactive", ()
+                    if "excludeAgent" not in fields or fields["excludeAgent"] == "code-review":
+                        return "patterns", patterns
+                    break
+                if not line.strip() or line.lstrip().startswith("#"):
+                    continue
+                match = re.fullmatch(r"(applyTo|description|excludeAgent):[ \t]+(.*)", line)
+                if not match or match[1] in fields:
+                    break
+                fields[match[1]] = _scalar(match[2])
+                fields[match[1]].encode("utf-8")
+        except (ValueError, RecursionError):
+            pass
+    return "unknown", ()

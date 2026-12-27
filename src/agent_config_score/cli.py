@@ -12,7 +12,7 @@ from .gitdiff import GitError, baseline_worktree, detect_base_ref, repository_ro
 from .history import HistoryError, load_history, summarize_history
 from .guardrails import GuardrailError, TEMPLATES, review_guardrails
 from .initializer import InitError, WORKFLOW_ACTION_REF, initialize_repository
-from .regression import compare, markdown_report
+from .regression import compare, markdown_report, review_lines
 from .rules import RULES, get_rule, rule_guidance
 from .sarif import sarif_report
 from .scanner import (analyze, analyze_cursor_scope, compare_cursor_scope, compare_cursor_coverage,
@@ -81,7 +81,7 @@ def _print_suppressed(report) -> None:
     for item in report.suppressed_findings:
         finding = item.finding
         suppression = item.suppression
-        location = finding.file + (f":{finding.line}" if finding.line else "")
+        location = finding.location
         print(f"~ SUPPRESSED {finding.code:20} {finding.message}")
         print(f"             {location}")
         print(f"             reason: {suppression.reason}")
@@ -103,7 +103,7 @@ def print_report(report, *, explain: bool = False) -> None:
     else:
         for f in report.findings:
             icon = {"error": "X", "warning": "!", "info": "i"}.get(f.severity, "-")
-            loc = f.file + (f":{f.line}" if f.line else "")
+            loc = f.location
             prefix = _c(f"{icon} {f.severity.upper():7}", COLORS.get(f.severity, ""))
             print(f"{prefix} {f.code:20} {f.message}")
             print(f"           {loc}")
@@ -126,17 +126,21 @@ def print_regression(report, *, explain: bool = False) -> None:
     )
     print("Scope: deterministic rule matches only; this comparison is not semantic quality certification.\n")
     for finding in report.new_findings:
-        location = finding.file + (f":{finding.line}" if finding.line else "")
+        location = finding.location
         prefix = _c(f"+ {finding.severity.upper():7}", COLORS.get(finding.severity, ""))
         print(f"{prefix} {finding.code:20} {finding.message}")
         print(f"           {location}")
         if explain:
             print(f"           Next step: {rule_guidance(finding.code)}")
     for finding in report.resolved_findings:
-        location = finding.file + (f":{finding.line}" if finding.line else "")
+        location = finding.location
         print(f"- RESOLVED {finding.code:20} {finding.message}")
         print(f"           {location}")
-    if not report.new_findings and not report.resolved_findings:
+    if report.directive_review is not None:
+        print("Target directives (advisory)")
+        for line in review_lines(report.directive_review):
+            print(line)
+    elif not report.new_findings and not report.resolved_findings:
         print("OK No active agent-config changes detected")
     if explain and report.new_findings:
         print("\nNext steps are review guidance, not automatic fixes or a safety guarantee.")
@@ -203,6 +207,8 @@ def build_feedback_parser() -> argparse.ArgumentParser:
 
 
 def _add_regression_options(p: argparse.ArgumentParser) -> None:
+    p.add_argument("--target", action="append", metavar="FILE",
+                   help="Review effective directives per repository-relative file and tool (repeatable, advisory)")
     p.add_argument("--json", action="store_true", help="Print JSON instead of text")
     p.add_argument("--explain", action="store_true", help="Include rule-specific next steps for new findings in text/Markdown; JSON is unchanged")
     p.add_argument("--markdown", metavar="FILE", help="Write a Markdown regression summary")
@@ -649,11 +655,12 @@ def _main_compare(argv: list[str]) -> int:
         policy = load_policy(base)
         load_policy(head)
         _resolve_regression_policy(args, policy)
-    except ConfigError as exc:
+        report = compare(base, head, suppressions=policy.suppressions, targets=args.target)
+    except (ConfigError, ScopeInputError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
 
-    return _finish_regression(compare(base, head, suppressions=policy.suppressions), args)
+    return _finish_regression(report, args)
 
 
 def _main_diff(argv: list[str]) -> int:
@@ -665,10 +672,10 @@ def _main_diff(argv: list[str]) -> int:
             policy = load_policy(base)
             load_policy(repo)
             _resolve_regression_policy(args, policy)
-            report = compare(base, repo, suppressions=policy.suppressions)
+            report = compare(base, repo, suppressions=policy.suppressions, targets=args.target)
         report.base.root = f"git:{args.base_ref}@{sha[:12]}"
         report.head.root = str(repo)
-    except (GitError, ConfigError) as exc:
+    except (GitError, ConfigError, ScopeInputError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
 

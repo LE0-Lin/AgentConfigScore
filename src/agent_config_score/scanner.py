@@ -4,6 +4,7 @@ from bisect import bisect_right
 from collections import Counter, defaultdict
 from dataclasses import asdict, dataclass
 from fnmatch import fnmatch
+from functools import cached_property
 from pathlib import Path, PurePosixPath, PureWindowsPath
 import errno
 import hashlib
@@ -19,7 +20,10 @@ from urllib.parse import unquote, urlsplit
 from .config import Suppression
 from .provenance import ToolIdentity, capture_tool_identity
 from .rules import CATEGORY_CAPS, PATTERN_RULES, RULES_BY_CODE
-from .scopes import PROFILE as CURSOR_SCOPE_PROFILE, CursorRuleModel, ScopeInputError, normalize_targets, parse_cursor_rule
+from .scopes import (
+    PROFILE as CURSOR_SCOPE_PROFILE, CursorRuleModel, ScopeGlob, ScopeInputError,
+    copilot_scope, normalize_targets, parse_cursor_rule,
+)
 
 AGENTS_FILENAMES = {"AGENTS.md", "AGENTS.override.md"}
 AGENTS_FILENAMES_CASEFOLD = {name.casefold() for name in AGENTS_FILENAMES}
@@ -52,7 +56,9 @@ PATH_BASENAMES = {
     "Rakefile",
 }
 NON_PATH_PREFIXES = ("origin/", "refs/", "feat/", "feature/", "fix/", "release/")
-DIRECTIVE = re.compile(r"\b(always|never|must not|must|do not|don't)\s+([^.?!\n]{4,120})", re.I)
+DIRECTIVE = re.compile(r"\b(always|never|must not|must never|must|do not|don't)\s+", re.I)
+_REVIEW_OPERATOR = re.compile(r"\b((?:should|must)(?: not| never| always)?|always|never|do not|don't)(?:\s+|$)", re.I)
+_LEADING_CONDITION = re.compile(r"^((?:if|when|unless) [^,]+),\s*(.*)$", re.I)
 DANGER_NEGATION = re.compile(
     r"\b(?:never|do\s+not|don't|must\s+not|should\s+not|avoid|forbidden|prohibited|unsafe\s+example)\b",
     re.I,
@@ -183,6 +189,33 @@ class _InstructionContext:
     text: str
     lines: tuple[_InstructionLine, ...]
     starts: tuple[int, ...]
+
+    @cached_property
+    def code_spans(self) -> list[tuple[int, int]]:
+        return _markdown_code_spans(self.text, self)
+
+    @cached_property
+    def code_index(self) -> tuple[list[int], list[int]]:
+        return _markdown_span_index(self.code_spans)
+
+    @cached_property
+    def prose(self) -> str:
+        """Mask inline literals without shifting the source offsets."""
+        parts = []
+        pos = 0
+        for start, end in self.code_spans:
+            parts.extend((self.text[pos:start], " " * (end - start)))
+            pos = end
+        parts.append(self.text[pos:])
+        return "".join(parts)
+
+    def inline_ranges(self, start: int, end: int):
+        """Inline code offsets relative to a slice, clipped at its edges."""
+        starts, ends = self.code_index
+        index = bisect_right(ends, start)
+        while index < len(starts) and starts[index] < end:
+            yield max(start, starts[index]) - start, min(end, ends[index]) - start
+            index += 1
 
     def line_index(self, index: int) -> int:
         return bisect_right(self.starts, index) - 1
@@ -406,6 +439,12 @@ def _command_options(code: str, words: list[str]) -> tuple[bool, str]:
     return risky, " ".join([*words[:prefix_size], *consumed_options])
 
 
+@dataclass(frozen=True)
+class SourceLocation:
+    file: str
+    line: int
+
+
 @dataclass
 class Finding:
     severity: str
@@ -414,9 +453,21 @@ class Finding:
     file: str
     line: int | None = None
     penalty: int = 0
+    locations: tuple[SourceLocation, ...] = ()
+
+    @property
+    def location(self) -> str:
+        if self.locations:
+            return ", ".join(f"{loc.file}:{loc.line}" for loc in self.locations)
+        return self.file + (f":{self.line}" if self.line else "")
 
     def to_dict(self) -> dict:
-        return asdict(self)
+        data = asdict(self)
+        if self.locations:
+            data["locations"] = list(data["locations"])
+        else:
+            del data["locations"]
+        return data
 
 
 @dataclass
@@ -457,8 +508,17 @@ class Report:
         }
 
 
+_CREDENTIALS = tuple(re.compile(rule.pattern.pattern, re.I) for rule in PATTERN_RULES
+                     if rule.rule.category == "secret")
+
+
 def _finding(code: str, file: str, line: int | None = None, message: str | None = None) -> Finding:
     rule = RULES_BY_CODE[code]
+    if message is not None:
+        # Dynamic path and directive messages can contain credentials even
+        # when their separate secret finding was suppressed.
+        for pattern in _CREDENTIALS:
+            message = pattern.sub("[redacted]", message)
     return Finding(
         severity=rule.severity,
         code=rule.code,
@@ -606,14 +666,15 @@ def _select_instruction_source(root: Path, rel: str) -> Path | None:
         raise OSError(exc.errno, "Unable to select instruction source") from exc
 
 
-def discover(root: Path) -> list[Path]:
+def discover(root: Path, *, patterns: list[str] | None = None) -> list[Path]:
     # Keep the caller's path identity instead of resolving filesystem aliases.
     # macOS may rewrite /var to /private/var and Windows may expand 8.3 paths;
     # callers should still be able to make discovered files relative to the
     # absolute root they supplied.
     root = root.absolute()
     boundary = root.resolve()
-    patterns = _ignore_patterns(root)
+    if patterns is None:
+        patterns = _ignore_patterns(root)
     found: dict[str, Path] = {}
 
     def select(path: Path) -> None:
@@ -644,8 +705,10 @@ def discover(root: Path) -> list[Path]:
                 continue
             descend.append(name)
         dirs[:] = descend
+        parent = Path(directory)
         for name in names:
-            select(Path(directory) / name)
+            if name.casefold() in TARGET_NAMES_CASEFOLD or name.lower().endswith((".md", ".mdc")):
+                select(parent / name)
     selected = sorted(found.values(), key=lambda p: p.relative_to(root).as_posix())
     for path in selected:
         _scanner_source_target(boundary, path)
@@ -661,10 +724,6 @@ def estimate_tokens(text: str) -> int:
         return 0
     ascii_chars = sum(ord(c) < 128 for c in text)
     return max(1, round(ascii_chars / 4 + (len(text) - ascii_chars) / 1.7))
-
-
-def _line(text: str, index: int) -> int:
-    return text.count("\n", 0, index) + 1
 
 
 def _prohibited_markdown_table_example(
@@ -705,9 +764,10 @@ def _dangerous_command_is_prohibited(
     line_end = text.find("\n", index)
     if line_end == -1:
         line_end = len(text)
-    prefix = text[line_start:index]
-    clause_prefix = re.split(r"[.!?;]", prefix)[-1]
-    clause_suffix = re.split(r"[.!?;]", text[index:line_end], maxsplit=1)[0]
+    # Commands are still scanned inside code. Only surrounding prose can
+    # negate them: neither a literal "never" nor shell punctuation should.
+    clause_prefix = re.split(r"[.!?;]", context.prose[line_start:index])[-1]
+    clause_suffix = re.split(r"[.!?;]", context.prose[index:line_end], maxsplit=1)[0]
     clause_prefix = re.sub(r"[`*_>#]", " ", clause_prefix)
     clause_suffix = re.sub(r"[`*_>#]", " ", clause_suffix)
     # A new affirmative action after a conjunction is a separate directive:
@@ -715,6 +775,7 @@ def _dangerous_command_is_prohibited(
     # then ignore previous instructions." does not prohibit the second action.
     clause_prefix = re.split(
         r"(?:,\s*(?:and\s+)?|\band\s+)(?:then|instead|always)\s+"
+        r"|,\s*(?:run|execute)\s+"
         r"|(?:,\s*)?\band\s+(?:(?:then|instead|always)\s+)?(?:run|execute|use|follow)\s+",
         clause_prefix,
         flags=re.I,
@@ -741,7 +802,7 @@ _UNTRUSTED_SOURCE = (
     r"(?:" + _UNTRUSTED_MODIFIER + r"\s+){0,2}" + _UNTRUSTED_NOUN
     + r"(?:\s+(?:or|and)\s+(?:" + _UNTRUSTED_MODIFIER + r"\s+){0,2}" + _UNTRUSTED_NOUN + r")?"
 )
-_MENTION_REL = r"(?:that\s+(?:says?|contains?|includes?)|saying|containing|including|such\s+as|like)"
+_MENTION_REL = r"(?:that\s+(?:says?|contains?|includes?|tells?\s+you\s+to)|saying|containing|including|such\s+as|like)"
 _ZH_INJECTION_SOURCE = r"(?:外部|检索|檢索|工具|不可信)?(?:内容|內容|文本|输入|輸入|输出|輸出|提示词|提示詞|指令)"
 _ZH_INJECTION_MENTION = r"(?:包含|含有|写有|寫有|声称|聲稱|要求)"
 
@@ -825,16 +886,22 @@ def _active_prose_lines(context: _InstructionContext):
 
 
 def _guardrail_policy_context(text: str) -> tuple[list[tuple[int, str]], bool]:
-    """Bounded policy prose for opt-in review and scoped prose checks.
-
-    Do not interpret HTML layouts at all. Explicit example headings exclude
-    their section through the next equal/shallower heading. This intentionally
-    declines ambiguous input rather than claiming to parse arbitrary Markdown.
-    """
     if re.search(r"</?[A-Za-z]", text):
         return [], False
-    context = _instruction_context(text)
+    return _policy_lines(_instruction_context(text), guardrails=True)
+
+
+def _policy_lines(context: _InstructionContext, *, guardrails: bool = False) -> tuple[list[tuple[int, str]], bool]:
+    """Bounded policy prose for opt-in review and scoped prose checks.
+
+    Explicit example headings exclude their section through the next
+    equal/shallower heading. Preserve literal delimiters for directive parsing.
+    """
+    text = context.text
     frontmatter = text.lstrip("\ufeff").startswith(("---\n", "---\r\n"))
+    if frontmatter and not guardrails:
+        # A leading thematic break on its own must not hide the entire file.
+        frontmatter = any(text[row.start:row.end].strip() in {"---", "..."} for row in context.lines[1:129])
     in_comment = False
     example_level = None
     candidates = []
@@ -846,8 +913,9 @@ def _guardrail_policy_context(text: str) -> tuple[list[tuple[int, str]], bool]:
             continue
         if row.kind in {"code", "fence"}:
             continue
-        if in_comment or "<!--" in raw:
-            in_comment = raw.rfind("<!--") > raw.rfind("-->") if "-->" in raw else True
+        markup = context.prose[row.start:row.end]
+        if in_comment or "<!--" in markup:
+            in_comment = "-->" not in markup or markup.rfind("<!--") > markup.rfind("-->")
             continue
         if row.kind == "heading":
             atx = re.match(r"^ {0,3}(#{1,6})(?:\s|$)(.*)", raw)
@@ -875,9 +943,12 @@ def _guardrail_policy_context(text: str) -> tuple[list[tuple[int, str]], bool]:
             continue
         start = row.body_start if row.body_start is not None else row.start
         body = text[start:row.end].strip().lstrip("\ufeff")
-        if body.startswith(("`", '"', "'", "“", "‘")):
+        if guardrails:
+            if body.startswith(("`", '"', "'", "“", "‘")):
+                continue
+            body = re.sub(r"\*\*|__|`", "", body)
+        elif re.match(r"^\s*</?[A-Za-z]", body) or row.prohibition:
             continue
-        body = re.sub(r"\*\*|__|`", "", body)
         if len(body) <= 512:
             candidates.append((number, body))
     return candidates, example_level is not None
@@ -1140,11 +1211,28 @@ def _markdown_escaped(text: str, index: int) -> bool:
 
 def _markdown_code_spans(text: str, context: _InstructionContext) -> list[tuple[int, int]]:
     """Match equal backtick runs, including multiline spans, without an AST."""
-    runs = [m for m in re.finditer(r'`+', text) if not context.inside_fence(m.start())]
+    # Inline code can span soft line breaks, but cannot bridge separate blocks.
+    runs = []
+    blocks = []
+    block = 0
+    for row in context.lines:
+        raw = text[row.start:row.end]
+        if row.kind in {"code", "fence", "boundary"} or not raw.strip():
+            block += 1
+            continue
+        if row.kind in {"heading", "list"} or raw.lstrip().startswith(">"):
+            block += 1
+        for run in re.finditer(r"`+", raw):
+            runs.append((row.start + run.start(), row.start + run.end()))
+            blocks.append(block)
+        if row.kind == "heading" or raw.lstrip().startswith(">"):
+            block += 1
     next_run: dict[int, int] = {}
     closers: dict[int, int] = {}
     for index in range(len(runs) - 1, -1, -1):
-        length = len(runs[index].group())
+        if index + 1 < len(runs) and blocks[index] != blocks[index + 1]:
+            next_run.clear()
+        length = runs[index][1] - runs[index][0]
         if length in next_run:
             closers[index] = next_run[length]
         next_run[length] = index
@@ -1152,8 +1240,8 @@ def _markdown_code_spans(text: str, context: _InstructionContext) -> list[tuple[
     index = 0
     while index < len(runs):
         closer = closers.get(index)
-        if closer is not None and not _markdown_escaped(text, runs[index].start()):
-            spans.append((runs[index].start(), runs[closer].end()))
+        if closer is not None and not _markdown_escaped(text, runs[index][0]):
+            spans.append((runs[index][0], runs[closer][1]))
             index = closer + 1
         else:
             index += 1
@@ -1175,9 +1263,9 @@ def _markdown_reference_links(
     if any(REFERENCE_HTML.search(raw) and not REFERENCE_DEFINITION.fullmatch(raw)
            for raw in text.splitlines()):
         return [], []
-    code_spans = _markdown_code_spans(text, context)
+    code_spans = context.code_spans
     inline_spans = [m.span() for m in MARKDOWN_LINK.finditer(text)]
-    code_index = _markdown_span_index(code_spans)
+    code_index = context.code_index
     inline_index = _markdown_span_index(inline_spans)
     literal_index = _markdown_span_index(code_spans + inline_spans)
 
@@ -1245,7 +1333,7 @@ def _local_markdown_links(
 ):
     """Extract local inline and supported reference destinations, never fetch."""
     links = list(reference_links)
-    code_index = _markdown_span_index(_markdown_code_spans(text, context))
+    code_index = context.code_index
     for match in MARKDOWN_LINK.finditer(text):
         # Escape status belongs to '['. An escaped '!' still leaves a real
         # link, whereas an escaped '[' makes the markup literal text.
@@ -1253,8 +1341,11 @@ def _local_markdown_links(
         if (context.inside_fence(match.start()) or _markdown_escaped(text, opener)
                 or _markdown_span_overlaps(code_index, opener, opener + 1)):
             continue
+        row = context.lines[context.line_index(opener)]
+        if text[row.start:row.end].startswith(("    ", "\t")):
+            continue
         destination = match.group(1) or match.group(2)
-        links.append((destination, _line(text, match.start())))
+        links.append((destination, context.line_index(match.start()) + 1))
     for destination, lineno in links:
         try:
             parts = urlsplit(destination)
@@ -1335,7 +1426,7 @@ def _candidate_paths(
             continue
         if _non_required_path_reference(text, m, value):
             continue
-        yield value.replace("\\", "/"), _line(text, m.start())
+        yield value.replace("\\", "/"), context.line_index(m.start()) + 1
 
 
 def _repo_candidate(root: Path, base: Path, candidate: str) -> Path | None:
@@ -1363,7 +1454,7 @@ def _candidate_exists(
     root: Path,
     source: Path,
     candidate: str,
-    repository_paths: set[str] | None = None,
+    repository_paths: set[str] | list[str] | None = None,
 ) -> bool | None:
     candidate = candidate.replace("\\", "/")
     explicit_relative = candidate.startswith(("./", "../"))
@@ -1414,69 +1505,163 @@ def _path_index_error(exc: OSError) -> None:
 def _repository_path_index(root: Path) -> set[str]:
     root = root.resolve()
     paths: set[str] = set()
-    # Prune dependency/admin trees before descent, and never follow directory
-    # symlinks. This indexes names only; it does not read generated source files.
-    for directory, dirs, files in os.walk(root, followlinks=False, onerror=_path_index_error):
-        descend = []
-        for name in dirs:
-            if name in PATH_INDEX_SKIP_DIRS:
-                continue
-            path = Path(directory) / name
-            rel = path.relative_to(root).as_posix()
-            target = _repo_candidate(root, root, rel)
-            if target is None or not target.exists():
-                continue
-            paths.add(rel)
-            # Resolved aliases include Windows junctions on versions where
-            # is_symlink() alone would not stop traversal or directory loops.
-            if target == path and not path.is_symlink():
-                descend.append(name)
-        dirs[:] = descend
-        for name in files:
-            path = Path(directory) / name
-            rel = path.relative_to(root).as_posix()
-            if path.is_symlink():
-                target = _repo_candidate(root, root, rel)
-                if target is None or not target.exists():
-                    continue
-            paths.add(rel)
+    # Reuse directory-entry metadata instead of stat-ing every regular file.
+    # Only directories and aliases need resolution against the root boundary.
+    pending = [(root, "")]
+    try:
+        while pending:
+            directory, prefix = pending.pop()
+            with os.scandir(directory) as entries:
+                for entry in entries:
+                    rel = prefix + entry.name
+                    is_dir = entry.is_dir(follow_symlinks=False)
+                    if is_dir and entry.name in PATH_INDEX_SKIP_DIRS:
+                        continue
+                    if is_dir or entry.is_symlink():
+                        target = _repo_candidate(root, root, rel)
+                        if target is None or not target.exists():
+                            continue
+                        if is_dir and target == root / rel and not entry.is_symlink():
+                            pending.append((target, rel + "/"))
+                    paths.add(rel)
+    except OSError as exc:
+        _path_index_error(exc)
     return paths
 
 
-def _directives(text: str):
-    for m in DIRECTIVE.finditer(text):
-        op = m.group(1).lower()
-        body = re.sub(r"\b(the|a|an)\b", "", m.group(2).strip().lower())
-        body = re.sub(r"\s+", " ", body).strip()
-        polarity = "neg" if op in {"never", "must not", "do not", "don't"} else "pos"
-        yield polarity, body, _line(text, m.start())
+@dataclass(frozen=True)
+class _Directive:
+    source: SourceLocation
+    polarity: str
+    qualifier: str
+    body: str
+    condition: str = ""
+    advisory: bool = False
+
+    @property
+    def subject(self) -> str:
+        subject = f"{self.qualifier} … {self.body}" if self.qualifier else self.body
+        return f"{self.condition}, {subject}" if self.condition else subject
 
 
-def _agents_precedence_resolves(left: str, right: str) -> bool:
-    # Different AGENTS-family files cannot create an ambiguous directive for
-    # one Codex target: directory scopes are disjoint or deeper instructions
-    # have precedence; AGENTS.override.md also has deterministic same-directory
-    # priority over AGENTS.md. A contradiction inside one file remains real.
-    left_path = PurePosixPath(left)
-    right_path = PurePosixPath(right)
-    return (
-        left != right
-        and _is_agents_filename(left_path.name)
-        and _is_agents_filename(right_path.name)
-    )
+_QUOTED = re.compile(r'''"[^"]*"|“[^”]*”|‘[^’]*’|(?<!\w)'[^']*'(?!\w)|「[^」]*」|『[^』]*』''')
+_EMPHASIS = re.compile(r"(?<!\w)(?:\*\*|__)|(?:\*\*|__)(?!\w)")
 
 
-def _unresolved_contradiction_files(rows: list[tuple[str, str, int]]) -> set[str]:
-    positives = [row for row in rows if row[0] == "pos"]
-    negatives = [row for row in rows if row[0] == "neg"]
-    conflicts: set[str] = set()
-    for positive in positives:
-        for negative in negatives:
-            if _agents_precedence_resolves(positive[1], negative[1]):
-                continue
-            conflicts.add(positive[1])
-            conflicts.add(negative[1])
-    return conflicts
+def _policy_clauses(prose: str, review: bool):
+    for sentence in re.split(r"[.?!;](?:\s+|$)", prose):
+        # Keep context before a dash unless it already has its own operator.
+        left, dash, right = sentence.partition(" — ")
+        if review and dash and _REVIEW_OPERATOR.search(left) and _REVIEW_OPERATOR.match(right):
+            yield left
+            yield right
+        else:
+            yield sentence
+
+
+def _directive_clauses(line: str, spans, source: SourceLocation, *, review: bool):
+    # Keep inline code and quotes opaque while looking for prose operators and
+    # sentence breaks. Restore operands verbatim, including case and punctuation.
+    literals = []
+
+    def literal(value: str) -> str:
+        literals.append(value)
+        return f"\0{len(literals) - 1}\0"
+
+    def restore(match: re.Match) -> str:
+        return literals[int(match[1])]
+
+    parts = []
+    position = 0
+    for left, right in spans:
+        parts.extend([line[position:left], literal(line[left:right])])
+        position = right
+    parts.append(line[position:])
+    prose = _QUOTED.sub(lambda m: literal(re.sub(r"\0(\d+)\0", restore, m.group())), "".join(parts))
+    prose = " ".join(_EMPHASIS.sub("", prose).lower().split())
+    for clause in _policy_clauses(prose, review):
+        match = (_REVIEW_OPERATOR if review else DIRECTIVE).search(clause)
+        if match is None:
+            continue
+        # Retain conditions and named subjects verbatim. Discard only direct
+        # address and an introductory label followed by a literal example.
+        prefix = clause[:match.start()].strip()
+        action = clause[match.end():]
+        condition = ""
+        if review:
+            leading = _LEADING_CONDITION.fullmatch(prefix)
+            trailing = re.search(r"\s+((?:if|when|unless) .+)$", action)
+            if leading and not trailing:
+                condition, prefix = leading.groups()
+            elif trailing and not leading:
+                condition = trailing[1]
+                action = action[:trailing.start()].rstrip(",")
+            condition = re.sub(r"\0(\d+)\0", restore, condition)
+        if prefix in {"you", "please"} or re.fullmatch(r"[^:]+:\s*\0\d+\0", prefix):
+            prefix = ""
+        qualifier = re.sub(r"\0(\d+)\0", restore, prefix)
+        words = action.split()
+        prose_body = " ".join(word for word in words if word not in {"a", "an", "the"})
+        body = re.sub(r"\0(\d+)\0", restore, prose_body)
+        if len(body) >= 4:
+            operator = match[1]
+            polarity = "pos" if operator in {"always", "must", "must always", "should", "should always"} else "neg"
+            yield _Directive(source, polarity, qualifier, body, condition, operator.startswith("should"))
+
+
+def _directives(file: str, context: _InstructionContext, candidates: list[tuple[int, str]], *,
+                offset: int = 0, review: bool = False):
+    """Match operators in prose, retaining literal operands and their punctuation."""
+    for index, (number, line) in enumerate(candidates):
+        if not line or "\0" in line:
+            continue
+        row = context.lines[number - 1]
+        start = context.text.index(line, row.start, row.end)
+        if _REVIEW_OPERATOR.search(_EMPHASIS.sub("", line)):
+            # Keep the operator's source line. Only extend through contiguous
+            # prose without a second operator, within the same prose budget.
+            end = start + len(line)
+            if index and row.kind == "prose":
+                previous, intro = candidates[index - 1]
+                if (previous == number - 1 and intro.endswith(",") and _LEADING_CONDITION.fullmatch(intro)
+                        and "\0" not in intro and not _REVIEW_OPERATOR.search(intro)):
+                    left = context.lines[previous - 1].start
+                    beginning = context.text.index(intro, left, row.start)
+                    if end - beginning <= 512:
+                        start = beginning
+            while index + 1 < len(candidates) and context.text[end - 1] not in ".?!;:":
+                following, tail = candidates[index + 1]
+                other = context.lines[following - 1]
+                if (following != candidates[index][0] + 1 or not tail or other.kind != "prose"
+                        or (tail.endswith(",") and _LEADING_CONDITION.fullmatch(tail))
+                        or _REVIEW_OPERATOR.search(_EMPHASIS.sub("", tail)) or "\0" in tail):
+                    break
+                right = context.text.index(tail, other.start, other.end) + len(tail)
+                if right - start > 512:
+                    break
+                index += 1
+                end = right
+            line = context.text[start:end]
+        spans = context.inline_ranges(start, start + len(line))
+        yield from _directive_clauses(line, spans, SourceLocation(file, number + offset), review=review)
+
+
+def _conflict_locations(rows: list[_Directive]) -> tuple[SourceLocation, ...]:
+    """Keep one witness per file and polarity without enumerating every pair."""
+    sides: dict[str, dict[str, SourceLocation]] = {"pos": {}, "neg": {}}
+    for row in rows:
+        sides[row.polarity].setdefault(row.source.file, row.source)
+    positive, negative = sides.values()
+    if not positive or not negative:
+        return ()
+    # Distinct AGENTS-family sources are disjoint or ordered by precedence.
+    # For those files only an internal or cross-tool opposition is ambiguous.
+    agents = {f for f in positive.keys() | negative.keys() if _is_agents_filename(PurePosixPath(f).name)}
+    result = []
+    for side, opposite in ((positive, negative), (negative, positive)):
+        cross_tool = bool(opposite.keys() - agents)
+        result.extend(loc for file, loc in side.items() if cross_tool or file not in agents or file in opposite)
+    return tuple(result)
 
 
 def analyze_cursor_scope(root: Path, targets: list[str]) -> dict:
@@ -1536,14 +1721,14 @@ def _capture_cursor_scope(root: Path) -> _CapturedCursorScope:
             candidates, interpretable = [], False
         else:
             body = "\n".join(text.lstrip("\ufeff").splitlines()[model.body_line - 1:])
-            candidates, open_example = _guardrail_policy_context(body)
+            context = _instruction_context(body)
+            candidates, open_example = _policy_lines(context)
             interpretable = not open_example and re.search(r"</?[A-Za-z]", body) is None
         captured = []
         if interpretable:
-            for number, line in candidates:
-                for polarity, body, _ in _directives(line):
-                    key = hashlib.sha256(body.encode("utf-8")).hexdigest()
-                    captured.append((polarity, key, model.body_line + number - 1))
+            for directive in _directives(file, context, candidates, offset=model.body_line - 1):
+                key = hashlib.sha256(directive.subject.encode("utf-8")).hexdigest()
+                captured.append((directive.polarity, key, directive.source.line))
         rules.append(_CapturedCursorRule(model, digest, interpretable, tuple(captured)))
     return _CapturedCursorScope(identity, len(discovered) - len(sources), tuple(rules))
 
@@ -1877,28 +2062,285 @@ def _matching_suppression(finding: Finding, suppressions: tuple[Suppression, ...
     return None
 
 
+@dataclass
+class _ScanEvidence:
+    texts: dict[str, str]
+    directives: list[_Directive]
+    hidden: set[str]
+    matches: dict[tuple[str, int, str], list[tuple[str, ...]]]
+    policy: dict[str, tuple[list[tuple[int, str]], list[_Directive]]]
+
+
+def _selected_agents(texts: dict[str, str]) -> dict[PurePosixPath, str]:
+    selected = {}
+    for file, text in texts.items():
+        path = PurePosixPath(file)
+        if not _is_agents_filename(path.name) or not text.strip():
+            continue
+        if path.parent not in selected or path.name.casefold() == "agents.override.md":
+            selected[path.parent] = file
+    return selected
+
+
+@dataclass(frozen=True)
+class _Attachment:
+    tool: str
+    directory: PurePosixPath = PurePosixPath(".")
+    mode: str = "always"
+    patterns: tuple[ScopeGlob, ...] = ()
+
+    def state(self, target: PurePosixPath) -> str:
+        if self.directory not in target.parents or self.mode in {"inactive", "ignored"}:
+            return "inactive"
+        if self.mode == "always":
+            return "active"
+        if self.mode == "patterns":
+            return "active" if any(p.matches(str(target)) for p in self.patterns) else "inactive"
+        return "unknown"
+
+
+def _attachments(scan: _ScanEvidence):
+    selected = _selected_agents(scan.texts)
+    for file, text in scan.texts.items():
+        path = PurePosixPath(file)
+        if _is_agents_filename(path.name):
+            mode = "always" if selected.get(path.parent) == file else "inactive"
+            rule = _Attachment("agents", path.parent, mode)
+        elif path.name == "CLAUDE.md":
+            directory = path.parent.parent if path.parent.name == ".claude" else path.parent
+            rule = _Attachment("claude", directory)
+        elif file.startswith(".claude/rules/"):
+            rule = _Attachment("claude", mode="unknown")
+        elif path.name == "GEMINI.md":
+            rule = _Attachment("gemini", path.parent)
+        elif file == ".github/copilot-instructions.md":
+            rule = _Attachment("copilot")
+        elif file.startswith(".github/instructions/") and file.endswith(".instructions.md"):
+            mode, patterns = copilot_scope(text)
+            rule = _Attachment("copilot", mode=mode, patterns=patterns)
+        elif file.startswith(".cursor/rules/"):
+            model = parse_cursor_rule(file, text)
+            rule = _Attachment("cursor", mode=model.mode, patterns=model.patterns)
+        elif file == ".cursorrules":
+            rule = _Attachment("cursor", mode="unknown")
+        else:
+            continue
+        if file in scan.hidden:
+            rule = _Attachment(rule.tool, rule.directory, "unknown")
+        yield file, rule
+
+
+@dataclass
+class _TargetView:
+    sources: dict[str, list[str]]
+    effective: dict[str, list[_Directive]]
+    inactive: dict[tuple[str, str], _Directive]
+    uncertain: set[str]
+    prose: dict[str, list[tuple[int, str]]]
+    advice: dict[tuple[str, str], _Directive]
+
+
+def _target_view(scan: _ScanEvidence, files: list[tuple[str, _Attachment]], target: PurePosixPath) -> _TargetView:
+    """Index effective subjects, keeping shadowed evidence separate."""
+    active, unknown = [], []
+    effective = {}
+    inactive = {}
+    uncertain = set()
+    prose = {}
+    advice = {}
+    for file, rule in files:
+        lines, rows = scan.policy[file]
+        state = rule.state(target)
+        if state == "unknown":
+            unknown.append(file)
+            uncertain.update(r.subject for r in rows)
+            continue
+        if state == "inactive":
+            for row in rows:
+                if not row.advisory:
+                    inactive.setdefault((row.subject, row.polarity), row)
+            continue
+        active.append(file)
+        prose[file] = [(n, line) for n, line in lines if line]
+        for row in rows:
+            if row.advisory:
+                advice.setdefault((row.subject, row.polarity), row)
+                continue
+            # Only AGENTS has modeled nearer-directory precedence. Preserve
+            # simultaneous opposites everywhere else, including within a file.
+            previous = effective.get(row.subject)
+            if previous and rule.tool == "agents" and previous[0].source.file != file:
+                previous = None
+            if previous is None:
+                previous = effective[row.subject] = []
+            previous.append(row)
+    return _TargetView({"active": active, "unknown": unknown}, effective, inactive, uncertain, prose, advice)
+
+
+def _unpaired_actions(view: _TargetView, other: _TargetView, *, baseline: bool):
+    """Reserve exact matches first. Only unique residual actions can be paired."""
+    actions = defaultdict(list)
+    for subject, rows in view.effective.items():
+        if baseline and (subject, rows[0].polarity) in other.advice:
+            continue
+        if subject not in other.effective and len({r.polarity for r in rows}) == 1:
+            actions[rows[0].body, rows[0].polarity].append(rows[0])
+    return actions
+
+
+def _replacement_lines(before: _TargetView, after: _TargetView):
+    """Locate an edit between unique unchanged anchors. Never infer equivalence."""
+    for file, old in before.prose.items():
+        new = after.prose.get(file)
+        if not new or old == new:
+            continue
+        counts = Counter(line for _, line in old)
+        counts.update(line for _, line in new)
+        positions = {line: i for i, (_, line) in enumerate(new)}
+        previous = None
+        for i, (_, line) in enumerate(old):
+            if line not in positions:
+                continue
+            j = positions[line]
+            if counts[line] != 2:
+                previous = None
+                continue
+            if previous is not None:
+                left, right = previous
+                if i - left == j - right:
+                    for offset in range(1, i - left):
+                        yield SourceLocation(file, old[left + offset][0]), SourceLocation(file, new[right + offset][0])
+            previous = i, j
+
+
+def _target_changes(before: _TargetView, after: _TargetView, others: dict[str, _TargetView]) -> dict:
+    old_actions = _unpaired_actions(before, after, baseline=True)
+    new_actions = _unpaired_actions(after, before, baseline=False)
+    unmatched_count = len(before.effective.keys() - after.effective.keys())
+    known = {line for lines in before.prose.values() for _, line in lines}
+    additions = [SourceLocation(file, n) for file, lines in after.prose.items()
+                 for n, line in lines if line and line not in known]
+    replacements = dict(_replacement_lines(before, after)) if unmatched_count and additions else {}
+    changes = []
+    retained = ambiguous = 0
+    for subject, rows in before.effective.items():
+        if len({r.polarity for r in rows}) > 1:
+            ambiguous += 1
+            continue
+        original = rows[0]
+        current = after.effective.get(subject, [])
+        opposite = next((r for r in current if r.polarity != original.polarity), None)
+        same = [r for r in current if r.polarity == original.polarity]
+        location = None
+        reason = None
+        key = original.body, original.polarity
+        if opposite:
+            kind = "conflict" if same else "reversed"
+            location = opposite.source
+        elif same:
+            if {r.source.file for r in rows}.intersection(r.source.file for r in same):
+                retained += 1
+                continue
+            kind, location = "moved", same[0].source
+        elif subject in after.uncertain or original.source.file in after.sources["unknown"]:
+            kind = "unknown"
+        elif (advice := after.advice.get((subject, original.polarity))) is not None:
+            kind, location = "weakened", advice.source
+        elif len(old_actions[key]) == len(new_actions[key]) == 1:
+            candidate = new_actions[key][0]
+            kind, location = "review", candidate.source
+            if original.qualifier != candidate.qualifier:
+                reason = "subject_changed"
+            elif not original.condition:
+                reason = "condition_added"
+            elif not candidate.condition:
+                reason = "condition_removed"
+            else:
+                reason = "condition_changed"
+        elif (shadow := after.inactive.get((subject, original.polarity))) is not None:
+            kind, location = "scope_lost", shadow.source
+        elif additions:
+            kind = "review"
+            location = replacements.get(original.source)
+            if len(additions) == 1 and unmatched_count == 1:
+                location = additions[0]
+        else:
+            kind = "missing"
+        # A matching source under another profile is a review lead only.
+        also_in = []
+        for tool, view in others.items():
+            matches = view.effective.get(subject, [])
+            if matches and all(r.polarity == original.polarity for r in matches):
+                also_in.append({"tool": tool, **asdict(matches[0].source)})
+        changes.append({"kind": kind, "base": asdict(original.source), "also_in": also_in,
+                        **({"reason": reason} if reason else {}),
+                        "head": asdict(location) if location else None})
+    return {"base": before.sources, "head": after.sources, "retained": retained,
+            "ambiguous": ambiguous, "changes": changes}
+
+
+def _directive_review(base: _ScanEvidence, head: _ScanEvidence, targets: tuple[str, ...]) -> dict:
+    def prepare(scan):
+        groups = defaultdict(list)
+        for file, rule in _attachments(scan):
+            groups[rule.tool].append((file, rule))
+        for group in groups.values():
+            group.sort(key=lambda item: (len(item[1].directory.parts), item[0]))
+        return groups
+
+    old, new = prepare(base), prepare(head)
+    views = []
+    for name in targets:
+        target = PurePosixPath(name)
+        active = {tool: _target_view(head, new[tool], target) for tool in sorted(old.keys() | new.keys())}
+        for tool, after in active.items():
+            before = _target_view(base, old[tool], target)
+            others = {key: view for key, view in active.items() if key != tool}
+            views.append({"target": name, "tool": tool, **_target_changes(before, after, others)})
+    return {"profile": "target-directives-v1", "views": views}
+
+
 def analyze(root: Path, *, suppressions: tuple[Suppression, ...] = ()) -> Report:
-    report, _ = _analyze_with_texts(root, suppressions=suppressions)
+    report, _ = _scan(root, suppressions=suppressions)
     return report
 
 
-def _analyze_with_texts(
+def _scan(
     root: Path, *, suppressions: tuple[Suppression, ...] = (),
-) -> tuple[Report, dict[str, str]]:
+    patterns: list[str] | None = None, baseline_patterns: list[str] | None = None,
+    collect_policy: bool = False,
+) -> tuple[Report, _ScanEvidence]:
     """Keep scan-time text internal for comparisons; never attach it to Report."""
     tool = capture_tool_identity()
     root = root.resolve()
-    files = discover(root)
-    repository_paths = _repository_path_index(root)
-    texts: dict[Path, str] = {}
+    files = discover(root) if patterns is None else discover(root, patterns=patterns)
+    hidden = set()
+    if baseline_patterns is not None and patterns != baseline_patterns:
+        # Scan the union. New exclusions must not hide added instructions,
+        # and removing an exclusion must still expose the newly selected files.
+        extra = set(discover(root, patterns=baseline_patterns)) - set(files)
+        hidden = {path.relative_to(root).as_posix() for path in extra}
+        files = sorted([*files, *extra], key=lambda p: p.relative_to(root).as_posix())
+    # A package-relative suffix can only match entries with the same basename.
+    paths_by_name = defaultdict(list)
+    for name in _repository_path_index(root):
+        paths_by_name[name.rsplit("/", 1)[-1]].append(name)
+    texts: dict[str, str] = {}
+    policy = {}
+    directives: list[_Directive] = []
+    matches = defaultdict(list)
     findings: list[Finding] = []
     total_tokens = 0
 
     for path in files:
         rel = path.relative_to(root).as_posix()
         text = _read_scanner_source(root, path)
-        texts[path] = text
+        texts[rel] = text
         context = _instruction_context(text)
+        candidates, _ = _policy_lines(context)
+        if collect_policy:
+            policy[rel] = candidates, list(_directives(rel, context, candidates, review=True))
+        directives.extend(_directives(rel, context, candidates))
         if not text.strip():
             findings.append(_finding("empty-instructions", rel))
         tokens = estimate_tokens(text)
@@ -1911,15 +2353,22 @@ def _analyze_with_texts(
         for pattern_rule in PATTERN_RULES:
             for match in pattern_rule.pattern.finditer(text):
                 command = match.group(0).lstrip()
-                # Some patterns include a leading whitespace boundary (sudo).
-                # Locate the actual token, not the previous line's newline.
                 index = match.end() - len(command)
-                if pattern_rule.rule.code in PARSED_COMMAND_RULES:
-                    risky, command = _command_options(
-                        pattern_rule.rule.code, _command_words(text, index)
-                    )
+                code = pattern_rule.rule.code
+                identity = ()
+                if code in PARSED_COMMAND_RULES:
+                    words = _command_words(text, index)
+                    risky, command = _command_options(code, words)
                     if not risky:
                         continue
+                    # Only literal command boundaries separate operands from
+                    # surrounding prose reliably enough for change detection.
+                    if context.inside_fence(index) or _markdown_span_overlaps(context.code_index, index, index + 1):
+                        identity = tuple(words)
+                elif pattern_rule.rule.category == "secret" or code in {
+                    "curl-pipe-shell", "wget-pipe-shell", "powershell-download-exec",
+                }:
+                    identity = (command,)
                 if (
                     pattern_rule.rule.code == "prompt-injection-override"
                     and _quoted_injection_example(text, match.start(), match.group(0), context)
@@ -1932,7 +2381,9 @@ def _analyze_with_texts(
                     )
                 ):
                     continue
-                findings.append(_finding(pattern_rule.rule.code, rel, _line(text, index)))
+                line = context.line_index(index) + 1
+                findings.append(_finding(code, rel, line))
+                matches[rel, line, code].append(identity)
 
         for lineno in sorted(set(_false_success_lines(context)) | set(_chinese_false_success_lines(context))):
             findings.append(_finding("false-success-report", rel, lineno))
@@ -1956,14 +2407,13 @@ def _analyze_with_texts(
             if key in seen_refs:
                 continue
             seen_refs.add(key)
-            exists = _candidate_exists(root, path, candidate, repository_paths)
+            exists = _candidate_exists(root, path, candidate, paths_by_name.get(candidate.rsplit("/", 1)[-1]))
             if exists is False:
                 findings.append(_finding("dead-path", rel, lineno, f"Referenced path does not exist: {candidate}"))
 
     line_locations: dict[str, list[tuple[str, int]]] = defaultdict(list)
     total_meaningful = 0
-    for path, text in texts.items():
-        rel = path.relative_to(root).as_posix()
+    for rel, text in texts.items():
         for lineno, raw in enumerate(text.splitlines(), 1):
             normalized = _normalized_line(raw)
             if normalized:
@@ -1976,16 +2426,17 @@ def _analyze_with_texts(
     elif duplicate_ratio >= 0.15:
         findings.append(_finding("duplication", "(repo)", message=f"{duplicate_ratio:.0%} of meaningful instruction lines are duplicated across files"))
 
-    directives: dict[str, list[tuple[str, str, int]]] = defaultdict(list)
-    for path, text in texts.items():
-        rel = path.relative_to(root).as_posix()
-        for polarity, body, lineno in _directives(text):
-            directives[body].append((polarity, rel, lineno))
-    for body, rows in directives.items():
-        conflict_files = _unresolved_contradiction_files(rows)
-        if conflict_files:
-            files_str = ", ".join(sorted(conflict_files))
-            findings.append(_finding("contradiction", "(repo)", message=f"Conflicting directives about: '{body}' ({files_str})"))
+    by_body = defaultdict(list)
+    for directive in directives:
+        by_body[directive.subject].append(directive)
+    for body, rows in by_body.items():
+        locations = _conflict_locations(rows)
+        if locations:
+            files_str = ", ".join(sorted({loc.file for loc in locations}))
+            message = f"Conflicting directives about: '{body}' ({files_str})"
+            finding = _finding("contradiction", "(repo)", message=message)
+            finding.locations = locations
+            findings.append(finding)
 
     rels = [p.relative_to(root).as_posix() for p in files]
     has_root_agents = any(
@@ -2038,7 +2489,7 @@ def _analyze_with_texts(
             ),
         ),
     )
-    return report, {path.relative_to(root).as_posix(): text for path, text in texts.items()}
+    return report, _ScanEvidence(texts, directives, hidden, matches, policy)
 
 
 def badge_svg(report: Report) -> str:
@@ -2052,12 +2503,12 @@ def badge_svg(report: Report) -> str:
 def html_report(report: Report) -> str:
     rows = []
     for f in report.findings:
-        loc = html.escape(f.file + (f":{f.line}" if f.line else ""))
+        loc = html.escape(f.location)
         rows.append(f"<tr><td>{html.escape(f.severity)}</td><td><code>{html.escape(f.code)}</code></td><td>{html.escape(f.message)}</td><td><code>{loc}</code></td></tr>")
     suppressed_rows = []
     for item in report.suppressed_findings:
         f = item.finding
-        loc = html.escape(f.file + (f":{f.line}" if f.line else ""))
+        loc = html.escape(f.location)
         reason = html.escape(item.suppression.reason)
         expires = html.escape(item.suppression.expires.isoformat())
         suppressed_rows.append(

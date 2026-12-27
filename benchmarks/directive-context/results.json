@@ -1,0 +1,387 @@
+{
+  "baseline_commit": "c6fb8251fb6b437a3da03a03aff4069ea26b8f7c",
+  "timing_order": [
+    "baseline",
+    "candidate",
+    "candidate",
+    "baseline"
+  ],
+  "baseline": {
+    "source_sha256": "2fd1b373bf2df26c88342f3225c3f0a7aac2b0986adfbb93a1e39d08cbf1b772",
+    "python": "3.12.0",
+    "os": "Windows",
+    "summary": {
+      "documents": 51,
+      "original_conflicts": 0,
+      "source_edits": 10,
+      "source_edits_located": 0,
+      "start": {
+        "fenced": 51,
+        "quoted": 51,
+        "active": 51,
+        "flip": 51,
+        "bold_flip": 0
+      },
+      "end": {
+        "fenced": 51,
+        "quoted": 51,
+        "active": 51,
+        "flip": 51,
+        "bold_flip": 0
+      }
+    },
+    "source_edits": {
+      "apache/airflow/AGENTS.md": [
+        {
+          "line": 271,
+          "reported": []
+        }
+      ],
+      "microsoft/PyRIT/.github/instructions/frontend-style-guide.instructions.md": [
+        {
+          "line": 121,
+          "reported": []
+        },
+        {
+          "line": 226,
+          "reported": []
+        },
+        {
+          "line": 374,
+          "reported": []
+        },
+        {
+          "line": 405,
+          "reported": []
+        },
+        {
+          "line": 470,
+          "reported": []
+        },
+        {
+          "line": 525,
+          "reported": []
+        },
+        {
+          "line": 555,
+          "reported": []
+        }
+      ],
+      "microsoft/PyRIT/.github/instructions/frontend-test.instructions.md": [
+        {
+          "line": 444,
+          "reported": []
+        }
+      ],
+      "microsoft/PyRIT/.github/instructions/style-guide.instructions.md": [
+        {
+          "line": 187,
+          "reported": []
+        }
+      ]
+    },
+    "end_without_active_conflict": [],
+    "timings": {
+      "pairs_100": {
+        "findings": 1,
+        "samples_ms": [
+          [
+            22.18,
+            21.88,
+            21.88,
+            23.12,
+            26.41
+          ],
+          [
+            24.0,
+            24.16,
+            31.34,
+            32.14,
+            23.52
+          ]
+        ],
+        "median_ms": 23.76
+      },
+      "pairs_300": {
+        "findings": 1,
+        "samples_ms": [
+          [
+            125.24,
+            120.96,
+            105.18,
+            106.81,
+            124.67
+          ],
+          [
+            99.61,
+            99.21,
+            100.21,
+            98.97,
+            97.54
+          ]
+        ],
+        "median_ms": 102.69
+      },
+      "pairs_600": {
+        "findings": 2,
+        "samples_ms": [
+          [
+            419.84,
+            465.44,
+            408.74,
+            381.51,
+            401.13
+          ],
+          [
+            343.37,
+            341.1,
+            344.8,
+            347.94,
+            344.76
+          ]
+        ],
+        "median_ms": 364.73
+      },
+      "missing_0": {
+        "findings": 0,
+        "samples_ms": [
+          [
+            1020.38,
+            1107.17,
+            998.3,
+            1012.47,
+            1056.16
+          ],
+          [
+            1185.56,
+            1070.98,
+            1328.2,
+            1146.81,
+            1198.01
+          ]
+        ],
+        "median_ms": 1089.08
+      },
+      "missing_300": {
+        "findings": 300,
+        "samples_ms": [
+          [
+            1753.12,
+            1691.22,
+            1664.9,
+            1640.96,
+            1571.36
+          ],
+          [
+            1856.39,
+            1752.61,
+            1600.88,
+            1699.67,
+            1379.79
+          ]
+        ],
+        "median_ms": 1678.06
+      }
+    }
+  },
+  "candidate": {
+    "source_sha256": "f513a8bd742d9718f237ead15b9a2116d9218b69d6edb39f56d66616f7a64ffe",
+    "python": "3.12.0",
+    "os": "Windows",
+    "summary": {
+      "documents": 51,
+      "original_conflicts": 0,
+      "source_edits": 10,
+      "source_edits_located": 10,
+      "start": {
+        "fenced": 0,
+        "quoted": 0,
+        "active": 51,
+        "flip": 51,
+        "bold_flip": 51
+      },
+      "end": {
+        "fenced": 0,
+        "quoted": 0,
+        "active": 50,
+        "flip": 50,
+        "bold_flip": 50
+      }
+    },
+    "source_edits": {
+      "apache/airflow/AGENTS.md": [
+        {
+          "line": 271,
+          "reported": [
+            271
+          ]
+        }
+      ],
+      "microsoft/PyRIT/.github/instructions/frontend-style-guide.instructions.md": [
+        {
+          "line": 121,
+          "reported": [
+            121
+          ]
+        },
+        {
+          "line": 226,
+          "reported": [
+            226
+          ]
+        },
+        {
+          "line": 374,
+          "reported": [
+            374
+          ]
+        },
+        {
+          "line": 405,
+          "reported": [
+            405
+          ]
+        },
+        {
+          "line": 470,
+          "reported": [
+            470
+          ]
+        },
+        {
+          "line": 525,
+          "reported": [
+            525
+          ]
+        },
+        {
+          "line": 555,
+          "reported": [
+            555
+          ]
+        }
+      ],
+      "microsoft/PyRIT/.github/instructions/frontend-test.instructions.md": [
+        {
+          "line": 444,
+          "reported": [
+            444
+          ]
+        }
+      ],
+      "microsoft/PyRIT/.github/instructions/style-guide.instructions.md": [
+        {
+          "line": 187,
+          "reported": [
+            187
+          ]
+        }
+      ]
+    },
+    "end_without_active_conflict": [
+      "microsoft/PyRIT/.github/instructions/docs.instructions.md"
+    ],
+    "timings": {
+      "pairs_100": {
+        "findings": 1,
+        "samples_ms": [
+          [
+            20.22,
+            17.02,
+            18.58,
+            18.0,
+            18.4
+          ],
+          [
+            13.14,
+            13.71,
+            13.48,
+            13.15,
+            13.18
+          ]
+        ],
+        "median_ms": 15.37
+      },
+      "pairs_300": {
+        "findings": 1,
+        "samples_ms": [
+          [
+            38.94,
+            38.43,
+            38.22,
+            40.59,
+            49.73
+          ],
+          [
+            29.6,
+            30.02,
+            29.71,
+            29.73,
+            29.89
+          ]
+        ],
+        "median_ms": 34.12
+      },
+      "pairs_600": {
+        "findings": 2,
+        "samples_ms": [
+          [
+            78.91,
+            90.33,
+            81.94,
+            79.78,
+            90.67
+          ],
+          [
+            54.94,
+            54.58,
+            54.59,
+            55.12,
+            55.0
+          ]
+        ],
+        "median_ms": 67.02
+      },
+      "missing_0": {
+        "findings": 0,
+        "samples_ms": [
+          [
+            73.62,
+            76.17,
+            80.48,
+            85.17,
+            80.46
+          ],
+          [
+            69.13,
+            69.99,
+            71.72,
+            75.66,
+            77.51
+          ]
+        ],
+        "median_ms": 75.91
+      },
+      "missing_300": {
+        "findings": 300,
+        "samples_ms": [
+          [
+            199.61,
+            195.31,
+            212.43,
+            213.03,
+            202.59
+          ],
+          [
+            163.75,
+            167.74,
+            164.57,
+            169.52,
+            163.38
+          ]
+        ],
+        "median_ms": 182.42
+      }
+    }
+  }
+}

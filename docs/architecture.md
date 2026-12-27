@@ -20,10 +20,17 @@ flowchart LR
 - **Baseline ownership:** `diff` and `compare` apply the baseline repository's
   policy and suppressions to both trees. A candidate PR cannot lower its own
   threshold or suppress its own new errors. Explicit CLI/Action overrides remain
-  caller-owned.
-- **Captured source:** instruction text read during a scan is reused for
-  regression checks (`instruction-file-removed`, `directive-polarity-flip`), and
-  Cursor rules are parsed once per tree rather than reopened per target file.
+  caller-owned. During scored comparisons a supported candidate file stays
+  in scope unless both revisions exclude it.
+- **Captured source.** A scan records the text, normalized directives with
+  polarity and location, and selected command or credential matches. Comparison
+  reuses that private evidence without reopening instruction files or
+  parsing their directives again. See [comparison examples](regression-coverage.md).
+- **Lookup costs.** Scored contradictions group witnesses by directive, file
+  and polarity. Repeating the same sentence does not multiply the number of
+  pairs visited. Path fallback checks only entries with the same final name.
+  [Reproducible measurements](../benchmarks/directive-context/README.md)
+  include both workloads.
 - **Two Cursor context views:** `scope compare`/`diff` evaluates a declared
   multi-file task context; `scope coverage` evaluates each inventoried regular
   file independently so an API-only rule loss is not masked by a matching

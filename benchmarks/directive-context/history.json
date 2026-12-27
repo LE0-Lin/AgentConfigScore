@@ -1,0 +1,162 @@
+{
+  "agent-framework-durable-extension": {
+    "python/packages/azurefunctions/AGENTS.md": [
+      {
+        "commit": "35b4b78e3b08dd8a7594d1a41c20dd11187f9fcb",
+        "blob": "ae74befa9dfe68d20ce9d9bcaea80f820ab737e9"
+      },
+      {
+        "commit": "a89db2fdf4a61eba2f27a879ad9dd20b1aca498e",
+        "blob": "689e47851574a5110c6924d1229839c9358f3696"
+      },
+      {
+        "commit": "31293f20a3f486d2f0e83c787507135e04d7df89",
+        "blob": "5100002522e90080f3b3f2f50e9c41976d1eee11"
+      }
+    ],
+    "python/packages/durabletask/AGENTS.md": [
+      {
+        "commit": "f72a5b729383c00265a21702e2f1bc97853cc5b9",
+        "blob": "1da199f5f313260bf50c5a9c8a2384408f4b9504"
+      },
+      {
+        "commit": "31293f20a3f486d2f0e83c787507135e04d7df89",
+        "blob": "1829443b9d0762745851499d41d0dfc54e0fe2bd"
+      }
+    ],
+    "docs/features/durable-agents/AGENTS.md": [
+      {
+        "commit": "f72a5b729383c00265a21702e2f1bc97853cc5b9",
+        "blob": "5db05ca235d3d23e57cb0df4f9d061750e6b04ac"
+      },
+      {
+        "commit": "a89db2fdf4a61eba2f27a879ad9dd20b1aca498e",
+        "blob": "c5c7b87fa7c499ff741789b8f0bc8031eec85613"
+      }
+    ]
+  },
+  "airflow": {
+    "AGENTS.md": [
+      {
+        "commit": "bec35efeaa5276c19dff335caeaf7063bfd70df4",
+        "blob": "c414057ac1fef074f2c0fea9a700b7d69a8afe0b"
+      },
+      {
+        "commit": "c688a6f0abc79d7a54bb5a2ef4276cd49ba27b42",
+        "blob": "7685fb036af0187d777b190c3ecd11c18ad54f8d"
+      }
+    ],
+    ".github/instructions/code-review.instructions.md": [
+      {
+        "commit": "bec35efeaa5276c19dff335caeaf7063bfd70df4",
+        "blob": "da2674c4c1a3297fe2a6ae8d0127794c02d5071b"
+      },
+      {
+        "commit": "f546f7f070230058e6956f2f51d0196b5da8f85e",
+        "blob": "b047c576e5e425fe637195ff3f687ddb7e7fc06e"
+      }
+    ],
+    "airflow-core/src/airflow/ui/AGENTS.md": [
+      {
+        "commit": "bec35efeaa5276c19dff335caeaf7063bfd70df4",
+        "blob": "85945317757a09f2aef05cc297ca76a78ac7f1df"
+      },
+      {
+        "commit": "c951918e0f5ceace7d4683440f2adf5344977eac",
+        "blob": "a3775a3ef18b0dc8537ed0709fe1fb090721ed30"
+      }
+    ],
+    "providers/AGENTS.md": [
+      {
+        "commit": "bec35efeaa5276c19dff335caeaf7063bfd70df4",
+        "blob": "fd2cadb9700200c037d826978d66e5c4494d2ed1"
+      },
+      {
+        "commit": "5a7118bad78240d9007304fe6acb68f982f64b46",
+        "blob": "94899e9e5b2fa6d3d048d24599e92bcb1c1c7d8b"
+      }
+    ]
+  },
+  "fineract-backoffice-ui": {
+    "AGENTS.md": [
+      {
+        "commit": "b51abc8a5023cd09d9bd28d98d8def785d09a231",
+        "blob": "bcb19b6a30dbb03ad1905e7bc038a030145cae91"
+      },
+      {
+        "commit": "c7e3956988fc275337face0739115d451a540021",
+        "blob": "23573fae969b0e8d65c95a2af4013ecb285f802a"
+      },
+      {
+        "commit": "2eb620a90fd313cec1654b611d56227a3463e378",
+        "blob": "14044b1c939d0c3a20ba250f213d358fce087bca"
+      },
+      {
+        "commit": "7bfea0c938e7a5df42afa5b1231394eac9ceaab2",
+        "blob": "83db1b77d6e76517c8879327c92fa23473c3782c"
+      },
+      {
+        "commit": "f5f2e1f5478f8ca84d671ff543f27b38da5fbc0e",
+        "blob": "9c5ce7b2f18cda9ba995d1f3ddd9b1877cc5adc9"
+      },
+      {
+        "commit": "f8ff8614d21a1709086268f7c194cd2cfb663093",
+        "blob": "b3cb12bf629b28cf80b6f0d6917cfc4158c05a0f"
+      },
+      {
+        "commit": "a4e5a7a32e855f338ffdac33d864c3a71656262b",
+        "blob": "b94fa35583954a29fe695755042e12e9e2499742"
+      },
+      {
+        "commit": "847dac07a389f22b5398de9c554f12d86c49fbd0",
+        "blob": "b9eaa202bf1e9022afd908603c60f4241ed1a28f"
+      },
+      {
+        "commit": "dc667e4daf82d653b622ac047d94bb7f9a6b538c",
+        "blob": "139dfc66f26f4e6460bc50ec23de1f446bb7bfa5"
+      }
+    ]
+  },
+  "onnx": {
+    "CLAUDE.md": [
+      {
+        "commit": "703db9d22f41f71616eba607b06daab1108bf3d6",
+        "blob": "f9bd25f2dc1ce90742bcf3d2022f92171546a3e4"
+      },
+      {
+        "commit": "f80ff23c1fcc99e9b2dc2299a55754611c6b7cd7",
+        "blob": "84e4b2386a98fb0ff68569e763e0bb3729604029"
+      },
+      {
+        "commit": "ff69739ae7c8f32da845bedc81864ba694361ea0",
+        "blob": "3b4655966535b9d2b7043b9b06a9ddbe605f56a0"
+      },
+      {
+        "commit": "f9488f6c23bf87e19685bbf54d8173cc00ab74f8",
+        "blob": "7c14568f17fb6cdc6f66459410ce7d2a527712f5"
+      }
+    ],
+    ".github/copilot-instructions.md": [
+      {
+        "commit": "703db9d22f41f71616eba607b06daab1108bf3d6",
+        "blob": "cf25499ae775c3e4274cdfa0661398460d392b01"
+      },
+      {
+        "commit": "ff69739ae7c8f32da845bedc81864ba694361ea0",
+        "blob": "a318a3ad0e392a7327d410ce7a66f4da0ad4e36e"
+      }
+    ]
+  },
+  "PowerToys": {
+    ".github/copilot-instructions.md": [
+      {
+        "commit": "fc1307418ee752f6037ba74f9bf656f8ea7e18a0",
+        "blob": "bb24140592498d37529bc5285660672c5eec99b1"
+      },
+      {
+        "commit": "70ff4013b9c02bb63eaac5aacdf623b83f839247",
+        "blob": "1a2987301601855eac3b1c2aec25cc9b71f8b924"
+      }
+    ]
+  }
+}

@@ -70,6 +70,23 @@ agent-config-score compare ../repo-base . --max-drop 0 --fail-on-new-errors
 
 两侧统一使用**基线**的策略与豁免，因此候选 PR 无法靠调低自身阈值或给自己加豁免来放行。迁移指令文件只有在“同目录、一对一、原文完全一致、目标为新增支持文件”时才不会触发 `instruction-file-removed`（详见[回归覆盖范围（英文）](../regression-coverage.md)）。
 
+开发版的 `compare` 和 `diff` 会逐文件统计重复告警。即使危险命令的扣分已经封顶，新增第五条命令仍可触发新错误门禁。若 `.agentconfigscoreignore` 有变动，候选扫描会纳入任一版本选中的文件。单独扫描仍按本地忽略文件执行。
+
+遇到 `contradiction` 时，可直接核对双方的文件和行号。遇到 `directive-polarity-flip` 时，也要检查新增的 `AGENTS.override.md` 是否反转了同目录的指令。此时两侧仍可能都是 100 分。
+
+### 检查哪些文件仍受约束
+
+```bash
+agent-config-score compare ../repo-base . --target src/app.ts --target src/app.tsx --json
+agent-config-score diff HEAD --target src/app.tsx
+```
+
+开发版支持最多 64 个仓库相对路径，文件可以尚未创建。ACS 按路径分别检查 AGENTS、Claude、Gemini、Copilot 和 Cursor 的配置。`directive_review` 只供审查，不增加扣分或退出条件。
+
+把规则下移到子目录后，目录内可能显示 `moved`，目录外显示 `scope_lost`。遇到 `missing` 请核对基线行，`review` 表示可能有改写，`unknown` 表示作用域不确定。`also_in` 提供其他工具中的匹配位置，不能据此认定原工具仍能读到该约束。详见[作用域假设与示例（英文）](../regression-coverage.md#target-directives)。
+
+`weakened` 表示原有硬性要求只剩对应的建议，例如把 “You must run tests” 改成 “You should run tests”。条件或执行主体变化会标为 `review`，请对照前后行判断实际影响。
+
 ## 5. 退出码与处理方式
 
 - **返回 `1`（`diff` / `compare`）**：未通过回归门禁。修复指令改动；若确认属于合理例外，则在基线配置中添加带规则 ID、原因和到期日的豁免（[可审计豁免（英文）](../../README.md#auditable-exceptions)）。

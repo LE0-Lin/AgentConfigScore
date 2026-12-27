@@ -101,6 +101,29 @@ Moving an instruction file only avoids an `instruction-file-removed` error when
 it is a one-to-one exact-text move to a newly added supported file in the same
 directory (see [regression coverage](regression-coverage.md)).
 
+On the development branch, `compare` and `diff` count repeated findings in
+each file. Adding a fifth unsafe command can fail the new-error gate after
+the score penalty has reached its cap. If `.agentconfigscoreignore` changes,
+the candidate scan includes files selected by either revision. A standalone
+scan still follows the local ignore file.
+
+For a `contradiction`, check the file and line on each side. For a
+`directive-polarity-flip`, check whether a new `AGENTS.override.md` reversed
+an instruction in the same directory. Both scores can still be 100.
+
+### Check which files still receive a directive
+
+```bash
+agent-config-score compare ../repo-base . --target src/app.ts --target src/app.tsx --json
+agent-config-score diff HEAD --target src/app.tsx
+```
+
+On the development branch, add up to 64 repository-relative paths. ACS checks each path separately for AGENTS, Claude, Gemini, Copilot and Cursor sources. Paths need not exist. The advisory `directive_review` adds no penalties or exit conditions.
+
+If a rule moves into a subdirectory, look for `moved` inside it and `scope_lost` outside. Check `missing` against the baseline line. Inspect `review` for possible rewrites and `unknown` for uncertain scope. A match in another tool (`also_in`) cannot establish coverage for the original tool. See [scope assumptions and examples](regression-coverage.md#target-directives).
+
+`weakened` means a requirement now has only a matching recommendation, such as “You should run tests” in place of “You must run tests”. Changes to a condition or subject are marked `review`. Check the paired lines before deciding whether coverage changed.
+
 ## 5. Exit codes and resolving failures
 
 - **Exit `1` (`diff` / `compare`)**: the regression gate failed. Fix the

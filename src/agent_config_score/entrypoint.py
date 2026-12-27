@@ -56,7 +56,7 @@ Use `agent-config-score --version` to print the version.
 """
 
 
-_DIFF_VALUE_OPTIONS = {"--path", "--markdown", "--max-drop"}
+_DIFF_VALUE_OPTIONS = {"--path", "--markdown", "--max-drop", "--target"}
 
 
 def _configure_console_streams() -> None:

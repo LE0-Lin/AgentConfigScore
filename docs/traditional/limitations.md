@@ -53,6 +53,8 @@ AgentConfigScore 是確定性靜態檢查器與回歸門禁。分數只反映固
 ## Cursor 上下文、回歸門禁與輔助命令
 
 - **Cursor `scope` / `coverage`**：靜態預測根目錄 `.cursor/rules/` 的自動載入情況；手動/模型選擇規則與不支援的正文保持 `unknown`，不觀察 Cursor 實際執行（[cursor-scope](../cursor-scope.md)、[cursor-coverage](../cursor-coverage.md)）。
+- **開發版指令比對**採用不超過 512 字元的英文內文或清單行，比對正規化後的子句、條件與主詞。略過引用範例、引文區塊、圍欄程式碼、標題與明確標示的範例章節。行內程式碼可以是指令的操作對象。同目錄切換到或撤銷 `AGENTS.override.md` 時也會檢查反轉。計分掃描不模擬各工具的匯入或萬用字元載入行為。
+- **開發版回歸比對**會追蹤行內程式碼與圍欄中已解析的命令參數、符合規則的下載管線與憑證字面值的變動。一般內文中的操作對象被替換時，若規則與次數沒變，仍可能漏報。
 - **回歸門禁**：缺少指令檔（`no-config`）、空白檔案（`empty-instructions`）及任意生效錯誤都會把等級限制在 A 以下。`instruction-file-removed` 僅豁免同目錄內一對一、原文完全一致的新增檔案搬移；`directive-polarity-flip` 與 `contradiction` 僅比對精確指令正文（[回歸涵蓋範圍（英文）](../regression-coverage.md)）。兩側同為 100 分時，需開啟 `fail_on_new_errors` 才會阻擋回歸專用錯誤。
 - **`--explain`、`init` 與 `guardrails`**：`--explain` 只補充靜態建議，不自動修改檔案；`init --pr-comment` 明確申請 `pull-requests: write`，預設 `init` 保持唯讀；`guardrails` 為單檔不計分檢查，追加寫入需明確確認權杖（[維護者流程（英文）](../maintainer-workflow.md)、[刪除保護（英文）](../guardrail-suggestions.md)）。
 
