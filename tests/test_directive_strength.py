@@ -125,3 +125,36 @@ class StrengthTests(unittest.TestCase):
         self.assertEqual([(c["kind"], c["head"]["line"]) for c in changes], [("review", 4), ("review", 6)])
         for edited in (new.replace("New policy.\n", ""), new + "\nSetup."):
             self.assertIsNone(self.changes(old, edited)[0]["head"])
+
+    def test_following_exception_changes_an_otherwise_retained_obligation(self):
+        rule = "- Never edit generated files."
+        amended = rule + " The only exception is `schema.json`."
+        for before, after, reason in [
+            (rule, amended, "condition_added"),
+            (amended, rule, "condition_removed"),
+            (amended, amended.replace("schema", "other"), "condition_changed"),
+            (rule, rule + "\n  Exception: local builds.", "condition_added"),
+        ]:
+            with self.subTest(reason=reason):
+                change, = self.changes(before, after)
+                self.assertEqual((change["kind"], change["reason"]), ("review", reason))
+                self.assertEqual(change["head"]["line"], 1)
+        for tail in [" See `Exception: local builds`.", " Exceptions are logged.",
+                     "\n- Exception: another topic.", "\n\nException: another topic.",
+                     " Log failures. The only exception is `other`."]:
+            self.assertEqual(self.changes(rule, rule + tail), [])
+
+    def test_modal_rewrite_with_relocated_literals_is_only_a_review_lead(self):
+        old = "`docs` and `test` PRs must include an issue: `fixes #123`."
+        new = "You should include an issue for `docs` and `test` PRs: `fixes #123`."
+        change, = self.changes(old, "Introduction.\n" + new)
+        self.assertEqual((change["kind"], change["reason"]), ("review", "possible_weakening"))
+        self.assertEqual(change["head"]["line"], 2)
+        for other in [new.replace("docs", "app"), new.replace("include", "exclude"),
+                      new.replace("should", "should not"), new + "\n" + new.replace("issue", "link")]:
+            change, = self.changes(old, other)
+            self.assertNotEqual(change.get("reason"), "possible_weakening")
+        change, = self.changes(old + "\n" + new, new)
+        self.assertEqual(change["kind"], "missing")
+        change, = self.changes("Developers must sign `manifest`.", "Bots should sign `manifest`.")
+        self.assertNotEqual(change.get("reason"), "possible_weakening")

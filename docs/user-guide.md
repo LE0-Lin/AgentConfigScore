@@ -124,6 +124,8 @@ If a rule moves into a subdirectory, look for `moved` inside it and `scope_lost`
 
 `weakened` means a requirement now has only a matching recommendation, such as “You should run tests” in place of “You must run tests”. Changes to a condition or subject are marked `review`. Check the paired lines before deciding whether coverage changed.
 
+A new exception after an unchanged sentence can trigger `condition_added`. If the requirement also changes wording, `possible_weakening` identifies a candidate recommendation to inspect.
+
 ## 5. Exit codes and resolving failures
 
 - **Exit `1` (`diff` / `compare`)**: the regression gate failed. Fix the

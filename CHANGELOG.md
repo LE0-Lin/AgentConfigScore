@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Flag new exceptions and possible changes in requirement strength when
+  literal operands move during a rewrite in advisory target reviews.
+
 - Distinguish a requirement becoming a recommendation from a change in
   its subject or condition in advisory target reviews.
 
