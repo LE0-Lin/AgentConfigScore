@@ -1,0 +1,242 @@
+[
+  {
+    "repo": "openclaw/openclaw",
+    "targets": [
+      "README.md"
+    ],
+    "versions": [
+      {
+        "commit": "7b303779c41f9b67ba4291f646ce447e01fad868",
+        "blobs": {
+          "AGENTS.md": "6eedd536b6f5145d5d158a48415a8c0e1cd8db7e"
+        }
+      },
+      {
+        "commit": "123f8787c47672b6174db11651856bb8b4351a2a",
+        "blobs": {
+          "AGENTS.md": "cd5ecef4ba045300693cbbb9290fa6767a7e7e9f"
+        }
+      }
+    ]
+  },
+  {
+    "repo": "openclaw/openclaw",
+    "targets": [
+      "README.md"
+    ],
+    "versions": [
+      {
+        "commit": "412887d8433b25161784d9e938da02191f49b985",
+        "blobs": {
+          "AGENTS.md": "f29aa864c9372fad38c5ba16e22eda9735f1fccd"
+        }
+      },
+      {
+        "commit": "1584a62f7b5d732d49c2897353ebd6d0cc3cd0b3",
+        "blobs": {
+          "AGENTS.md": "6b874800719656a5a08548583959665b7678f1e8"
+        }
+      }
+    ]
+  },
+  {
+    "repo": "openai/codex",
+    "targets": [
+      "README.md"
+    ],
+    "versions": [
+      {
+        "commit": "d3ee328ee6af47ba540a489bb590cb96acbdd8ba",
+        "blobs": {
+          "AGENTS.md": "25e52619dbcdf49f74ab129364000275d693bd16"
+        }
+      },
+      {
+        "commit": "4875084025582f9443afeb907e2aa20644241dda",
+        "blobs": {
+          "AGENTS.md": "fd0b9ed9e781bdb29bb11a8f62b777ad773fec81"
+        }
+      }
+    ]
+  },
+  {
+    "repo": "jhh/puka",
+    "targets": [
+      "README.md",
+      "tests/example.py",
+      "puka/templates/cotton/example.html",
+      "nix/example.nix",
+      "puka/static/example.js"
+    ],
+    "versions": [
+      {
+        "commit": "87d784c7d2cc4bb0689cbf6e6e839efdb486b910",
+        "blobs": {
+          "AGENTS.md": "f8d70ce7de6be7035428cd078be858b346bf5477"
+        }
+      },
+      {
+        "commit": "51a2cf54b8e4b4c7be2c0973f0bfc74c0dbbfeb9",
+        "blobs": {
+          "AGENTS.md": "122d6b15b0d448c93f84bf14ee0a672b96803d50",
+          "nix/AGENTS.md": "1e84f794fed8c594a92e40b36f86d2e7dcae21bd",
+          "puka/AGENTS.md": "7e59d1ad92598168fb2b9b0c4ecbd7c756d7bae8",
+          "puka/static/AGENTS.md": "34bd11b443d32f470d6f1381d05f8ec7f120e210",
+          "puka/templates/AGENTS.md": "f6e261dbf2c52f661029bd806310345bf5611517",
+          "puka/templates/cotton/AGENTS.md": "f3883767eb9105690d390ff56e4733b74e04df80",
+          "tests/AGENTS.md": "c161df3567ea46023421d77624cef7856f8224af"
+        }
+      }
+    ]
+  },
+  {
+    "repo": "buiilding/WindieOS",
+    "targets": [
+      "README.md"
+    ],
+    "versions": [
+      {
+        "commit": "7968887c9d63d1d28b9b252729383e7a24a5aa07",
+        "blobs": {
+          "AGENTS.md": "724c86b9c2e1c027ca88c892971a5b13e9e0d02d"
+        }
+      },
+      {
+        "commit": "68f0bed08a86d9600cfc16952351c4f9e09269e4",
+        "blobs": {
+          "AGENTS.md": "3062d65783c77b265734e63e465ec3e760781027"
+        }
+      }
+    ]
+  },
+  {
+    "repo": "apache/airflow",
+    "targets": [
+      "README.md"
+    ],
+    "versions": [
+      {
+        "commit": "08a20fe2d75c55e9816be6c6865961425bfffe7e",
+        "blobs": {
+          "AGENTS.md": "1b4187e72f53a99458c960098e88f057cd7948ba"
+        }
+      },
+      {
+        "commit": "82b4d5750d523ae78cc5ceeb4e985ae2f55a473f",
+        "blobs": {
+          "AGENTS.md": "4b67debf8400384dc5643f383609848f689fc24a"
+        },
+        "references": {
+          ".agents/skills/airflow-pr-draft-summary/SKILL.md": "780f6c82b96fd89e21ff1c0d63052e45a5b49da1",
+          ".agents/skills/airflow-publish-changes/SKILL.md": "cc4fe94beb793ae0d8fcb19dcac3d0de67954dc5"
+        }
+      }
+    ]
+  },
+  {
+    "repo": "apache/airflow",
+    "targets": [
+      "README.md"
+    ],
+    "versions": [
+      {
+        "commit": "a5ff71dffd38c4697b2e2321a5bc9f1529ba553a",
+        "blobs": {
+          "AGENTS.md": "fd8b64b293bb430aa9160c3d52b50ac3e76216e0"
+        }
+      },
+      {
+        "commit": "be28f7fe9c232a3985901073169eea77b38b1ea7",
+        "blobs": {
+          "AGENTS.md": "839092ed976d0e214ba9ef7f9545308b79d0026a"
+        }
+      }
+    ]
+  },
+  {
+    "repo": "aws/aws-cdk",
+    "targets": [
+      "README.md"
+    ],
+    "versions": [
+      {
+        "commit": "7c85994cd1ee59204341ad7510124eafabe1eb6f",
+        "blobs": {
+          "AGENTS.md": "2edc332b95f949a6f9023df9e10f9124b102b5ea"
+        }
+      },
+      {
+        "commit": "d3039bff83bc2110279fe57c5da59c293d0f3f9d",
+        "blobs": {
+          "AGENTS.md": "04fb3d045736967457f9040e11c0e04e1669a9ef"
+        }
+      }
+    ]
+  },
+  {
+    "repo": "SharkFinPro/ECS3D",
+    "targets": [
+      "README.md"
+    ],
+    "versions": [
+      {
+        "commit": "2ed095afcdb0482454e59dd4919e2cc0d08c5fb9",
+        "blobs": {
+          "AGENTS.md": "a1d8938ec36056cde19b8fe6105d4198431be22c"
+        }
+      },
+      {
+        "commit": "db16b9fef0794705c8d9a3f4bcae269b152d75f4",
+        "blobs": {
+          "AGENTS.md": "e3088796a4720f49018137d565102f865ea4251a"
+        }
+      }
+    ]
+  },
+  {
+    "repo": "vercel/next.js",
+    "targets": [
+      "README.md"
+    ],
+    "versions": [
+      {
+        "commit": "a7d66933f1275f92e5dc8e375db2507e8d281449",
+        "blobs": {
+          "AGENTS.md": "eea9f6a6837dda59a8890b3df83fe415f0c6932f"
+        }
+      },
+      {
+        "commit": "e72e68af59f4631c82925023016e17e52239c993",
+        "blobs": {
+          "AGENTS.md": "97262bd5c93c767a47d4dae543d51987e12debea"
+        }
+      }
+    ]
+  },
+  {
+    "repo": "akunzai/MageBridgeCore",
+    "targets": [
+      "README.md",
+      "tests/example.ts",
+      "e2e/example.ts",
+      ".devcontainer/example.json"
+    ],
+    "versions": [
+      {
+        "commit": "faffb407c5e4cf9466b4e40a233a214c20dbdcd0",
+        "blobs": {
+          "AGENTS.md": "9605a9844bf0feac12b43b85d07028cedd135552"
+        }
+      },
+      {
+        "commit": "ea9fc9276a0474720f9435383b2f2eff45ca332f",
+        "blobs": {
+          ".devcontainer/AGENTS.md": "1ad58c3a1b1a6a83972cfa3b786395f26d72d715",
+          "AGENTS.md": "85d9cb8c8fe8040f02447697a0709b9c29437f53",
+          "e2e/AGENTS.md": "8fe98b8c1b1fb4e97a088322f469020e3f5a6086",
+          "tests/AGENTS.md": "5ca456bc778b4bf72ebf256af5bca48f6177df2d"
+        }
+      }
+    ]
+  }
+]
