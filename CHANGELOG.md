@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Distinguish a requirement becoming a recommendation from a change in
+  its subject or condition in advisory target reviews.
+
 - Add optional [target directive review](docs/regression-coverage.md#target-directives)
   to `compare` and `diff`. Estimate changes within the same context size band
   no longer report a resolved and a new size warning.

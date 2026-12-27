@@ -215,7 +215,10 @@ def review_lines(review: dict):
             yield f"  unknown scope  {file}"
         groups = {}
         for change in view["changes"]:
-            key = (change["kind"], change["base"]["file"], (change["head"] or {}).get("file"))
+            label = change["kind"]
+            if "reason" in change:
+                label += f" ({change['reason']})"
+            key = (label, change["base"]["file"], (change["head"] or {}).get("file"))
             groups.setdefault(key, []).append(change)
         for (kind, _, _), group in groups.items():
             if len(group) > 3 and not any(c["also_in"] for c in group):

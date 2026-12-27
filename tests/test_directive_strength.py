@@ -1,0 +1,107 @@
+"""Pair changes in obligations without inferring the intent of a whole policy."""
+import unittest
+
+from agent_config_score.regression import compare, markdown_report
+import test_target_review as support
+
+
+class StrengthTests(unittest.TestCase):
+    trees = support.TargetReviewTests.trees
+
+    def report(self, old, new):
+        roots = self.trees({"AGENTS.md": old}, {"AGENTS.md": new})
+        return compare(*roots, targets=["src/a.py"])
+
+    def changes(self, old, new):
+        return self.report(old, new).directive_review["views"][0]["changes"]
+
+    def test_modal_pairs_with_same_action_and_subject(self):
+        for hard, soft in [("Always", "You should"), ("You must", "You should always"),
+                           ("Never", "You should never"), ("Do not", "You should not")]:
+            with self.subTest(hard=hard):
+                report = self.report(hard + " run `deploy`.", "New section.\n" + soft + " run `deploy`.")
+                change, = report.directive_review["views"][0]["changes"]
+                self.assertEqual(change["kind"], "weakened")
+                self.assertEqual(change["head"]["line"], 2)
+                self.assertIn("weakened", markdown_report(report))
+                self.assertEqual(report.new_findings, [])
+
+    def test_rephrasing_and_condition_reordering(self):
+        for old, new in [
+            ("Always run tests.", "You must always run the tests."),
+            ("When publishing, you must run `lint`.", "Always run `lint` when publishing."),
+            ("Never push changes unless approved.", "Unless approved, do not push changes."),
+            ("If publishing, always run tests.", "If publishing,\nalways run tests."),
+        ]:
+            with self.subTest(new=new):
+                self.assertEqual(self.changes(old, new), [])
+
+    def test_condition_delta_is_direction_neutral(self):
+        rule = "Always run tests."
+        conditional = "If publishing, always run tests."
+        for old, new, reason in [
+            (rule, conditional, "condition_added"),
+            (conditional, rule, "condition_removed"),
+            (conditional, "Unless publishing, always run tests.", "condition_changed"),
+            (rule, "If possible,\nalways run tests.", "condition_added"),
+            ("Tests must pass.", "All platform checks must pass.", "subject_changed"),
+        ]:
+            with self.subTest(new=new):
+                change, = self.changes(old, "Other edits.\n" + new)
+                self.assertEqual(change["kind"], "review")
+                self.assertEqual(change["reason"], reason)
+                self.assertIsNotNone(change["head"])
+
+    def test_exact_matches_win_and_old_rules_cannot_share_one_rewrite(self):
+        old = "If publishing, always run tests.\nWhen merging, always run tests."
+        change, = self.changes(old, "When merging, always run tests.")
+        self.assertEqual(change["kind"], "missing")
+        changes = self.changes(old, "When deploying, always run tests.")
+        self.assertEqual(len(changes), 2)
+        self.assertTrue(all(c["kind"] == "review" and c["head"] is None for c in changes))
+
+    def test_targeted_pairs_survive_reordering_and_unrelated_edits(self):
+        old = "Always run tests.\nNever push to `main`."
+        new = "If approved, never push to `main`.\nA note.\nYou should run tests."
+        changes = self.changes(old, new)
+        self.assertEqual([(c["kind"], c["head"]["line"]) for c in changes],
+                         [("weakened", 3), ("review", 1)])
+
+    def test_weakening_requires_preserved_polarity_actor_condition_and_operand(self):
+        for new in ["You should not run `CI`.", "You should run `ci`.", "Reviewers should run `CI`.",
+                    "If ready, you should run `CI`.", "You should run `CI` when approved.",
+                    "Use `should run CI`.", "> You should run `CI`."]:
+            with self.subTest(new=new):
+                change, = self.changes("Always run `CI`.", new)
+                self.assertIn(change["kind"], {"review", "missing"})
+        self.assertEqual(self.changes("Always run tests.", "Always run tests.\nYou should run tests."), [])
+
+    def test_other_profile_or_inactive_recommendation_is_not_a_replacement(self):
+        roots = self.trees({"AGENTS.md": "Always run tests."},
+                           {"CLAUDE.md": "You should run tests.", "lib/AGENTS.md": "You should run tests."})
+        view = compare(*roots, targets=["src/a.py"]).directive_review["views"][0]
+        self.assertEqual(view["changes"][0]["kind"], "missing")
+
+    def test_advice_cannot_swallow_a_separate_prohibition(self):
+        old = "Components should handle failures — never expose raw errors."
+        change, = self.changes(old, "Components should handle failures.")
+        self.assertEqual(change["base"]["line"], 1)
+        self.assertEqual(self.changes(old, "Components should handle failures. Never expose raw errors."), [])
+        rule = "For `src/ui` — never add widgets here."
+        change, = self.changes(rule, rule.replace("src/ui", "src/system"))
+        self.assertEqual(change["reason"], "subject_changed")
+
+    def test_multiple_unmatched_conditions_cannot_reuse_advice(self):
+        old = "Always run tests.\nIf publishing, always run tests."
+        new = "You should run tests.\nWhen merging, always run tests."
+        changes = self.changes(old, new)
+        self.assertEqual(changes[0]["kind"], "weakened")
+        self.assertEqual(changes[1]["reason"], "condition_changed")
+
+    def test_replacement_location_is_a_lead_only_between_stable_anchors(self):
+        old = "Setup.\n\nOld policy.\nNever import `legacy`.\nBuild steps.\nAlways run tests.\n\nEnd."
+        new = "Intro.\nSetup.\nNew policy.\nLint blocks legacy imports.\nBuild steps.\nRun checks.\n\nEnd."
+        changes = self.changes(old, new)
+        self.assertEqual([(c["kind"], c["head"]["line"]) for c in changes], [("review", 4), ("review", 6)])
+        for edited in (new.replace("New policy.\n", ""), new + "\nSetup."):
+            self.assertIsNone(self.changes(old, edited)[0]["head"])

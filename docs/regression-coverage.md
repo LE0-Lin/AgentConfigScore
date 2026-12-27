@@ -44,10 +44,26 @@ obligations, and changes to surrounding headings can escape this model.
 | reversed / conflict | The opposite polarity is now active alone / alongside the original. Ambiguous baseline subjects are counted separately and skipped. |
 | scope_lost | A matching directive exists in an inactive file and no active match remains. |
 | unknown | Scope is unresolved for the original file or a matching subject. Check the unknown source list even when there are no changes. |
-| review | No match and new eligible prose exists. Even unrelated edits can trigger this fallback. A single new line is shown as a lead. |
+| weakened | A requirement no longer applies in that view and a matching `should` recommendation remains. |
+| review | A condition or subject changed, or unmatched prose could be a rewrite. Even unrelated additions can trigger the fallback. |
 | missing | No recognized match or new eligible prose explains the disappearance. |
 
-Locations point to baseline and candidate lines. `also_in` gives a matching
+For example, “When publishing, you must run tests” and “Always run tests
+when publishing” retain the same obligation. Changing `must` to `should`
+with that condition intact is `weakened`. This describes the wording of one
+directive. Other safeguards may still enforce it. Recommendations alone
+do not introduce baseline obligations.
+
+The comparison reserves exact matches first. For a remaining action and
+polarity with just one candidate on each side, a review may include a
+`reason` of `condition_added`, `condition_removed`, `condition_changed`
+or `subject_changed`. The parser handles simple `if`, `when` and `unless`
+clauses. It does not order conditions by logical strength. A leading
+condition needs a comma. Keep case-sensitive operands in inline code.
+
+For other rewrites, a single new line or an equal-length edit between
+two unique unchanged lines can supply a location for review. These hints
+cannot establish equivalent meaning. `also_in` gives a matching
 location in another profile, which may have existed before the edit.
 The advisory adds no gate, rule ID or score. See the
 [offline replay](../benchmarks/directive-context/README.md#target-review).

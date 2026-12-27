@@ -85,6 +85,8 @@ agent-config-score diff HEAD --target src/app.tsx
 
 把规则下移到子目录后，目录内可能显示 `moved`，目录外显示 `scope_lost`。遇到 `missing` 请核对基线行，`review` 表示可能有改写，`unknown` 表示作用域不确定。`also_in` 提供其他工具中的匹配位置，不能据此认定原工具仍能读到该约束。详见[作用域假设与示例（英文）](../regression-coverage.md#target-directives)。
 
+`weakened` 表示原有硬性要求只剩对应的建议，例如把 “You must run tests” 改成 “You should run tests”。条件或执行主体变化会标为 `review`，请对照前后行判断实际影响。
+
 ## 5. 退出码与处理方式
 
 - **返回 `1`（`diff` / `compare`）**：未通过回归门禁。修复指令改动；若确认属于合理例外，则在基线配置中添加带规则 ID、原因和到期日的豁免（[可审计豁免（英文）](../../README.md#auditable-exceptions)）。

@@ -1,5 +1,46 @@
 # Directive changes on public Markdown files
 
+## Strength and rewrite replay
+
+```bash
+PYTHONPATH=src python benchmarks/directive-context/strength.py /repos
+```
+
+Use `--checkout onnx=/path/to/onnx` for a differently named local repository.
+The script verifies local blobs and prints locations and counts. Run the
+same script with each implementation on `PYTHONPATH`. The source fingerprint
+prefixes below identify the two development builds.
+
+**History.** [history.json](history.json) lists locally available revisions
+in ancestry order. Consecutive entries may span multiple commits. We compared
+21 file pairs across Airflow, Fineract Backoffice UI, ONNX, PowerToys and
+Agent Framework Durable Extension, one file at a time. One Airflow review
+file was outside the coding-agent profile. Both builds produced 34 review
+items. The new build identified two subject changes and returned candidate
+locations for five items, up from three. Two items share ONNX line 24.
+
+- Fineract Backoffice UI, `2eb620a` to `7bfea0c`, AGENTS.md line 53.
+  A prohibition became a description of lint enforcement.
+- ONNX, `703db9d` to `f80ff23`, CLAUDE.md line 24. Softer wording about
+  dependencies came with explicit review and approval requirements.
+- Airflow, `bec35ef` to `c688a6f`, root AGENTS.md. The large rewrite left
+  26 items without a reliable candidate line.
+
+No historical pair produced a `weakened` finding. These examples have no
+independent labels and do not establish recall for real weakening.
+
+**Controlled edits.** The existing complete-sentence selector found ten
+instructions in the pinned Airflow and PyRIT snapshots in [inputs.json](inputs.json).
+We changed each sentence four ways in its original file and recorded
+changes at the baseline line. These are repeated probes of ten sentences.
+
+| Edit | 4c161cd008e4 | b5926fcad0a5 |
+| --- | --- | --- |
+| Rephrase with must / must not | 10 unchanged | 10 unchanged |
+| Replace requirement with should / should not | 10 review | 10 weakened |
+| Add a publishing condition | 10 review | 10 condition_added |
+| Change both modal and workspace | 10 review | 10 review |
+
 ## Target review
 
 Run the following from the repository root with local Git objects available

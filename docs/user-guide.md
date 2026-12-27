@@ -122,6 +122,8 @@ On the development branch, add up to 64 repository-relative paths. ACS checks ea
 
 If a rule moves into a subdirectory, look for `moved` inside it and `scope_lost` outside. Check `missing` against the baseline line. Inspect `review` for possible rewrites and `unknown` for uncertain scope. A match in another tool (`also_in`) cannot establish coverage for the original tool. See [scope assumptions and examples](regression-coverage.md#target-directives).
 
+`weakened` means a requirement now has only a matching recommendation, such as “You should run tests” in place of “You must run tests”. Changes to a condition or subject are marked `review`. Check the paired lines before deciding whether coverage changed.
+
 ## 5. Exit codes and resolving failures
 
 - **Exit `1` (`diff` / `compare`)**: the regression gate failed. Fix the
