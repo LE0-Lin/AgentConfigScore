@@ -48,6 +48,23 @@ class ActionRuleCountsTests(unittest.TestCase):
         self.assertEqual(process.returncode, 0, process.stderr)
         self.assertIn("new-rule-counts=[]", text)
 
+    def test_capped_score_still_exports_every_new_command_without_its_operands(self):
+        with tempfile.TemporaryDirectory() as directory:
+            base, head = Path(directory) / "base", Path(directory) / "head"
+            base.mkdir()
+            head.mkdir()
+            existing = "Run `rm -rf cache`.\n" * 4
+            (base / "AGENTS.md").write_text(existing, encoding="utf-8")
+            (head / "AGENTS.md").write_text(existing + "Run `rm -rf private-target`.\n" * 2, encoding="utf-8")
+            report = compare(base, head)
+        self.assertEqual(report.delta, 0)
+        process, text = self.export(None, report=report.to_dict())
+        self.assertEqual(process.returncode, 0, process.stderr)
+        outputs = dict(line.split("=", 1) for line in text.splitlines())
+        self.assertEqual(outputs["new-errors"], "2")
+        self.assertEqual(json.loads(outputs["new-rule-counts"]), [{"code": "rm-rf", "severity": "error", "count": 2}])
+        self.assertNotIn("private-target", text)
+
     def test_real_comparison_connects_to_the_actual_exporter(self):
         with tempfile.TemporaryDirectory() as directory:
             base, head = Path(directory) / "base", Path(directory) / "head"

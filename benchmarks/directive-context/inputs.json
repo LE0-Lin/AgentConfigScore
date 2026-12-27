@@ -1,0 +1,93 @@
+{
+  "apache/airflow": {
+    "commit": "bcc430f58359dd68f7dfa2e4fa1d547ea6a2e04e",
+    "blobs": {
+      ".github/instructions/code-review.instructions.md": "da2674c4c1a3297fe2a6ae8d0127794c02d5071b",
+      "AGENTS.md": "c414057ac1fef074f2c0fea9a700b7d69a8afe0b",
+      "airflow-core/src/airflow/_shared/AGENTS.md": "3b99217a566099551600f5e11f5df59e692ffcba",
+      "airflow-core/src/airflow/api_fastapi/execution_api/AGENTS.md": "157fae64acced46067911efe86a95901210de935",
+      "airflow-core/src/airflow/ui/AGENTS.md": "a3775a3ef18b0dc8537ed0709fe1fb090721ed30",
+      "dev/AGENTS.md": "947e0ac9e8e428ec38470996ca0213175082c064",
+      "dev/ide_setup/AGENTS.md": "ebb878d86a1dc6cc5c79e16b1b36ea09cdb862bb",
+      "providers/AGENTS.md": "94899e9e5b2fa6d3d048d24599e92bcb1c1c7d8b",
+      "providers/common/ai/AGENTS.md": "8e8711c8ab78f540e9b1a41703e1e9712e24acb3",
+      "providers/elasticsearch/AGENTS.md": "6c749efd1d72849bb5adb981c11ba10422b691d0",
+      "providers/opensearch/AGENTS.md": "5ad60da33fa59bf625606db58b38b1ffdbddd646",
+      "scripts/ci/prek/AGENTS.md": "bcaf0b8a4d51c9e138c5786c7264e87828d13d35",
+      "task-sdk/src/airflow/sdk/execution_time/schema/AGENTS.md": "84c821bad2bbc721ff9754cc1a357095915b6fd6"
+    }
+  },
+  "huggingface/transformers": {
+    "commit": "469230357aab0f2b303b0d638c1f8d06edb14184",
+    "blobs": {
+      ".ai/AGENTS.md": "93ba3c6c04840d98cb876e67b1c7fe5692a8d61d",
+      ".github/copilot-instructions.md": "b4b4c6e7633482f7689f4f36022fbaae3c62dc03"
+    }
+  },
+  "onnx/onnx": {
+    "commit": "4e4576f853f96d92cff5a56f56bc42306bb771e1",
+    "blobs": {
+      ".github/copilot-instructions.md": "cf25499ae775c3e4274cdfa0661398460d392b01",
+      ".github/instructions/onnx-defs.instructions.md": "b049a1e1eb7b6af67958e9303101192ef30348a8",
+      "CLAUDE.md": "f9bd25f2dc1ce90742bcf3d2022f92171546a3e4"
+    }
+  },
+  "microsoft/PowerToys": {
+    "commit": "d3eccba55ddc7385149ed214629736f9ac94c4d1",
+    "blobs": {
+      ".github/copilot-instructions.md": "1a2987301601855eac3b1c2aec25cc9b71f8b924",
+      ".github/instructions/agent-skills.instructions.md": "7ac55980bfc06aff246ff803c63a2e158e0976cd",
+      ".github/instructions/agents.instructions.md": "8d602c8816b36cd2735617e815ab13bad036a77b",
+      ".github/instructions/azure-devops-pipelines.instructions.md": "c98d8bb1d45b4ca028eb2a4b8c3b94a055462dd1",
+      ".github/instructions/common-libraries.instructions.md": "b016032fb92f2c7ff9eb89718d978a751044b628",
+      ".github/instructions/instructions.instructions.md": "9de95659ab2b26fffaa314371c94418ce5bb73ae",
+      ".github/instructions/prompt.instructions.md": "a232edb97daabc037f643afdbbc115f32fe7bc55",
+      ".github/instructions/runner-settings-ui.instructions.md": "ebc2510a379b38986cbb49833f26ddcb84e54f10",
+      ".github/instructions/typescript-mcp-server.instructions.md": "97185e6c05cebdb379cb396478b3c652d989e159",
+      "AGENTS.md": "c1afb34edc040379057b95d06c4033636738ff1f",
+      "src/modules/cmdpal/ExtensionTemplate/TemplateCmdPalExtension/.github/copilot-instructions.md": "462ec27ef404ea7a364546969f5518634ee828fa"
+    }
+  },
+  "microsoft/PyRIT": {
+    "commit": "623d57a3b26e214f53e671c593953b21da6d8b77",
+    "blobs": {
+      ".github/copilot-instructions.md": "74dbe7424d6ee882a8cf138434160603eaf3ff11",
+      ".github/instructions/attacks.instructions.md": "bc95194516d5987bf8c33904a92554e073bd9cbe",
+      ".github/instructions/converters.instructions.md": "0cda8f453deed7063a1c64445d04146bc91fd0b2",
+      ".github/instructions/database.instructions.md": "edaf06b3c20824a19b4c2bb8abff58d1bd8706c5",
+      ".github/instructions/datasets.instructions.md": "2aa7849be789bd7fff92b2cb357cc2afec2d34ed",
+      ".github/instructions/docs.instructions.md": "117ee395a34ec883fa90fd0660dd0747a69972a3",
+      ".github/instructions/frontend-style-guide.instructions.md": "a1f292c57d3dc52c40d95403603a7b49189b653a",
+      ".github/instructions/frontend-test.instructions.md": "d051329ae5c0199d5685d37dde94ccb575b1d285",
+      ".github/instructions/models.instructions.md": "795e0a1bbe995723fd011587de93fdd6b44723a3",
+      ".github/instructions/output.instructions.md": "27f187d8fc2b689f8eb31edf541299588c7798b0",
+      ".github/instructions/scenarios.instructions.md": "e9e18680df08b691d0875d29fd673681c2701ddd",
+      ".github/instructions/scorers.instructions.md": "779220c4afda7fe062c9b7038afcf57033c2c2f9",
+      ".github/instructions/setup-techniques.instructions.md": "b76029e93ca8f09626983dbdb0273b79130e3f21",
+      ".github/instructions/style-guide.instructions.md": "1bba6d41131faf83f60544f887dc7588e3b30ac8",
+      ".github/instructions/targets.instructions.md": "f25d11c60b2315ff6d43bdafc0a17fd1fedd83d3",
+      ".github/instructions/test.instructions.md": "60ff5c823498505522d7afaa9c3f7c4522e0a5ab"
+    }
+  },
+  "apache/seatunnel": {
+    "commit": "2e2e9b804004f7a57da4a84219ed2438232b26fc",
+    "blobs": {
+      "AGENTS.md": "95e6ae00d01a05d01c5c4912660844cfe5db33b2"
+    }
+  },
+  "microsoft/agent-framework-durable-extension": {
+    "commit": "f29c4ab23afe18bf6915239417357940d502e603",
+    "blobs": {
+      ".github/instructions/durabletask-dotnet.instructions.md": "89f8c389ceb723dd6cb12f536b9f33063ff3edf2",
+      "docs/features/durable-agents/AGENTS.md": "c5c7b87fa7c499ff741789b8f0bc8031eec85613",
+      "python/packages/azurefunctions/AGENTS.md": "689e47851574a5110c6924d1229839c9358f3696",
+      "python/packages/durabletask/AGENTS.md": "1da199f5f313260bf50c5a9c8a2384408f4b9504"
+    }
+  },
+  "microsoft/vscode-containers": {
+    "commit": "5426a9d8239eaef43595ecf885c5c74f59de9f55",
+    "blobs": {
+      ".github/copilot-instructions.md": "c1fd7f2ec35c52498738477c197cd3493d1f98d4"
+    }
+  }
+}

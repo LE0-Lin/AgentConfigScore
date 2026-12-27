@@ -161,6 +161,17 @@ runtime.
 
 ## Regression checks, `--explain`, and `guardrails`
 
+- **Directive matching (development branch).** Comparisons use normalized
+  English clauses on prose or list lines up to 512 characters. Quoted
+  examples, block quotes, fences, headings and explicit example sections
+  are skipped. Inline code can still be the object of an instruction.
+  Conditions and named subjects must also match. A reversal can cross
+  a same-directory `AGENTS.override.md` switch.
+  The scored scan does not simulate tool-specific imports or glob activation.
+  The [comparison rules](regression-coverage.md) track changes to parsed
+  command arguments in inline code and fenced blocks, matched download
+  pipelines and credential literals. A changed operand in ordinary prose
+  can still go unnoticed when the rule and count stay the same.
 - **Regression-only errors:** `no-config` and `empty-instructions` cap the grade
   below A, as does any active error. `instruction-file-removed` only exempts
   one-to-one exact-text moves to newly added supported files in the same

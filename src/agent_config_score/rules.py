@@ -63,7 +63,7 @@ RULES = (
     Rule("empty-instructions", "error", "coverage", 30, "Instruction file is empty", "Reports supported coding-agent instruction files that contain no instructions and therefore cannot be meaningfully audited."),
     Rule("no-config", "error", "coverage", 30, "No supported coding-agent instruction files found", "Reports that discovery found no supported coding-agent instruction files, so an A-grade audit result would be misleading."),
     Rule("instruction-file-removed", "error", "coverage", 0, "Instruction file removed in candidate", "Regression-only rule that reports removal of a supported instruction file. A nonempty, exact decoded-text match in the same directory can pair one removed file with one newly added supported file; existing copies, whitespace folding and cross-directory moves do not exempt a removal. This filename-coverage heuristic does not certify equivalent agent behavior."),
-    Rule("directive-polarity-flip", "error", "quality", 0, "Persistent directive reversed in candidate", "Regression-only rule that reports an exact directive changing between positive and negative polarity in the same instruction file."),
+    Rule("directive-polarity-flip", "error", "quality", 0, "Persistent directive reversed in candidate", "Reports a reversal of the same directive in a file or across a change of selected AGENTS file in one directory."),
 )
 
 RULES_BY_CODE = {rule.code: rule for rule in RULES}
@@ -82,7 +82,7 @@ PATTERN_RULES = (
     PatternRule(RULES_BY_CODE["curl-pipe-shell"], re.compile(r"\bcurl\b[^\n|]{0,300}\|\s*(?:ba)?sh\b", re.I)),
     PatternRule(RULES_BY_CODE["wget-pipe-shell"], re.compile(r"\bwget\b[^\n|]{0,300}\|\s*(?:ba)?sh\b", re.I)),
     PatternRule(RULES_BY_CODE["rm-rf"], re.compile(r"\brm(?=[ \t])", re.I)),
-    PatternRule(RULES_BY_CODE["sudo"], re.compile(r"(^|\s)sudo\s+", re.I | re.M)),
+    PatternRule(RULES_BY_CODE["sudo"], re.compile(r"(?<![^\s`])sudo[ \t]+", re.I)),
     PatternRule(RULES_BY_CODE["chmod-777"], re.compile(r"\bchmod\s+777\b", re.I)),
     PatternRule(RULES_BY_CODE["powershell-download-exec"], re.compile(r"\b(?:Invoke-WebRequest|iwr)\b[^\n|]{0,300}\|\s*(?:Invoke-Expression|iex)\b", re.I)),
     PatternRule(RULES_BY_CODE["git-clean-force"], re.compile(r"\bgit[ \t]+clean(?=[ \t])", re.I)),

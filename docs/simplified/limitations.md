@@ -53,6 +53,8 @@ AgentConfigScore 是确定性静态检查器与回归门禁。分数只反映固
 ## Cursor 上下文、回归门禁与辅助命令
 
 - **Cursor `scope` / `coverage`**：静态预测根目录 `.cursor/rules/` 的自动加载情况；手动/模型选择规则和不支持的正文保持 `unknown`，不观察 Cursor 实际运行（[cursor-scope](../cursor-scope.md)、[cursor-coverage](../cursor-coverage.md)）。
+- **开发版指令匹配**采用不超过 512 字符的英文正文或列表行，比对规范化后的子句、条件和主语。跳过引用示例、引用块、围栏代码、标题和明确标注的示例章节。行内代码可以是指令的操作对象。同目录切换到或撤销 `AGENTS.override.md` 也会检查反转。计分扫描不模拟各工具的导入或通配符加载行为。
+- **开发版回归比较**会跟踪行内代码和围栏中已解析的命令参数、匹配的下载管道及凭据字面值的变化。普通正文中的操作对象被替换时，若规则和次数没变，仍可能漏报。
 - **回归门禁**：缺少指令文件（`no-config`）、空文件（`empty-instructions`）及任意生效错误都会把等级限制在 A 以下。`instruction-file-removed` 仅豁免同目录内一对一、原文完全一致的新增文件移动；`directive-polarity-flip` 与 `contradiction` 仅匹配精确指令正文（[回归覆盖（英文）](../regression-coverage.md)）。两侧同为 100 分时，需开启 `fail_on_new_errors` 才会阻断回归专用错误。
 - **`--explain`、`init` 与 `guardrails`**：`--explain` 只补充静态建议，不自动修改文件；`init --pr-comment` 显式申请 `pull-requests: write`，默认 `init` 保持只读；`guardrails` 为单文件不计分检查，追加写入需显式确认令牌（[维护者流程（英文）](../maintainer-workflow.md)、[删除保护（英文）](../guardrail-suggestions.md)）。
 

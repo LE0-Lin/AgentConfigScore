@@ -70,6 +70,10 @@ agent-config-score compare ../repo-base . --max-drop 0 --fail-on-new-errors
 
 兩側統一套用**基準**的策略與排除設定，因此候選 PR 無法靠調低自身門檻或替自己加例外來放行。搬移指令檔只有在「同目錄、一對一、原文完全一致、目標為新增支援檔案」時才不會觸發 `instruction-file-removed`（詳見[回歸涵蓋範圍（英文）](../regression-coverage.md)）。
 
+開發版的 `compare` 和 `diff` 會逐檔統計重複警告。即使危險命令的扣分已達上限，新增第五條命令仍可能觸發新錯誤門禁。若 `.agentconfigscoreignore` 有變動，候選掃描會納入任一版本選取的檔案。單獨掃描仍套用本機的忽略檔。
+
+遇到 `contradiction` 時，可直接核對雙方的檔案與行號。遇到 `directive-polarity-flip` 時，也要檢查新增的 `AGENTS.override.md` 是否反轉了同目錄的指令。此時兩側仍可能都是 100 分。
+
 ## 5. 退出碼與處理方式
 
 - **回傳 `1`（`diff` / `compare`）**：未通過回歸門禁。修正指令改動；若確認屬於合理例外，則在基準設定中加入附規則 ID、原因與到期日的排除項目（[可稽核例外（英文）](../../README.md#auditable-exceptions)）。

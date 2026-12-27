@@ -101,6 +101,16 @@ Moving an instruction file only avoids an `instruction-file-removed` error when
 it is a one-to-one exact-text move to a newly added supported file in the same
 directory (see [regression coverage](regression-coverage.md)).
 
+On the development branch, `compare` and `diff` count repeated findings in
+each file. Adding a fifth unsafe command can fail the new-error gate after
+the score penalty has reached its cap. If `.agentconfigscoreignore` changes,
+the candidate scan includes files selected by either revision. A standalone
+scan still follows the local ignore file.
+
+For a `contradiction`, check the file and line on each side. For a
+`directive-polarity-flip`, check whether a new `AGENTS.override.md` reversed
+an instruction in the same directory. Both scores can still be 100.
+
 ## 5. Exit codes and resolving failures
 
 - **Exit `1` (`diff` / `compare`)**: the regression gate failed. Fix the

@@ -81,7 +81,7 @@ def _print_suppressed(report) -> None:
     for item in report.suppressed_findings:
         finding = item.finding
         suppression = item.suppression
-        location = finding.file + (f":{finding.line}" if finding.line else "")
+        location = finding.location
         print(f"~ SUPPRESSED {finding.code:20} {finding.message}")
         print(f"             {location}")
         print(f"             reason: {suppression.reason}")
@@ -103,7 +103,7 @@ def print_report(report, *, explain: bool = False) -> None:
     else:
         for f in report.findings:
             icon = {"error": "X", "warning": "!", "info": "i"}.get(f.severity, "-")
-            loc = f.file + (f":{f.line}" if f.line else "")
+            loc = f.location
             prefix = _c(f"{icon} {f.severity.upper():7}", COLORS.get(f.severity, ""))
             print(f"{prefix} {f.code:20} {f.message}")
             print(f"           {loc}")
@@ -126,14 +126,14 @@ def print_regression(report, *, explain: bool = False) -> None:
     )
     print("Scope: deterministic rule matches only; this comparison is not semantic quality certification.\n")
     for finding in report.new_findings:
-        location = finding.file + (f":{finding.line}" if finding.line else "")
+        location = finding.location
         prefix = _c(f"+ {finding.severity.upper():7}", COLORS.get(finding.severity, ""))
         print(f"{prefix} {finding.code:20} {finding.message}")
         print(f"           {location}")
         if explain:
             print(f"           Next step: {rule_guidance(finding.code)}")
     for finding in report.resolved_findings:
-        location = finding.file + (f":{finding.line}" if finding.line else "")
+        location = finding.location
         print(f"- RESOLVED {finding.code:20} {finding.message}")
         print(f"           {location}")
     if not report.new_findings and not report.resolved_findings:
