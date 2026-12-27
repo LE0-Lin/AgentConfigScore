@@ -144,6 +144,20 @@ class StrengthTests(unittest.TestCase):
                      " Log failures. The only exception is `other`."]:
             self.assertEqual(self.changes(rule, rule + tail), [])
 
+    def test_exception_reflow_preserves_condition_and_operator_location(self):
+        rule = "- Never edit fixtures."
+        for tail in ("**Exception:** local builds.", "Exception: use `must run` as a marker.",
+                     "The only exception is when you must regenerate fixtures."):
+            with self.subTest(tail=tail):
+                wrapped = rule + "\n  " + tail
+                change, = self.changes(rule, wrapped)
+                self.assertEqual(change["reason"], "condition_added")
+                self.assertEqual(self.changes(rule + " " + tail, wrapped), [])
+        old = rule + "\n  Exception: you must regenerate fixtures."
+        changed = old.replace("must", "should")
+        weaker, = [c for c in self.changes(old, changed) if c["kind"] == "weakened"]
+        self.assertEqual((weaker["base"]["line"], weaker["head"]["line"]), (2, 2))
+
     def test_modal_rewrite_with_relocated_literals_is_only_a_review_lead(self):
         old = "`docs` and `test` PRs must include an issue: `fixes #123`."
         new = "You should include an issue for `docs` and `test` PRs: `fixes #123`."

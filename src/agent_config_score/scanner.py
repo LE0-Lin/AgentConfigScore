@@ -1561,7 +1561,7 @@ def _policy_clauses(prose: str, review: bool):
             yield sentence
 
 
-def _directive_clauses(line: str, spans, source: SourceLocation, *, review: bool):
+def _directive_clauses(line: str, spans, source: SourceLocation, *, review: bool, exception=None):
     # Keep inline code and quotes opaque while looking for prose operators and
     # sentence breaks. Restore operands verbatim, including case and punctuation.
     literals = []
@@ -1573,15 +1573,21 @@ def _directive_clauses(line: str, spans, source: SourceLocation, *, review: bool
     def restore(match: re.Match) -> str:
         return literals[int(match[1])]
 
-    parts = []
-    position = 0
-    for left, right in spans:
-        parts.extend([line[position:left], literal(line[left:right])])
-        position = right
-    parts.append(line[position:])
-    prose = _QUOTED.sub(lambda m: literal(re.sub(r"\0(\d+)\0", restore, m.group())), "".join(parts))
-    prose = " ".join(_EMPHASIS.sub("", prose).lower().split())
-    clauses = list(_policy_clauses(prose, review))
+    def normalize(text, ranges):
+        parts = []
+        position = 0
+        for left, right in ranges:
+            parts.extend([text[position:left], literal(text[left:right])])
+            position = right
+        parts.append(text[position:])
+        prose = _QUOTED.sub(lambda m: literal(re.sub(r"\0(\d+)\0", restore, m.group())), "".join(parts))
+        return " ".join(_EMPHASIS.sub("", prose).lower().split())
+
+    clauses = list(_policy_clauses(normalize(line, spans), review))
+    # Look ahead without emitting a second copy of the next line's operators.
+    if clauses and not clauses[-1]:
+        clauses.pop()
+    following = next(_policy_clauses(normalize(*exception), review)) if exception else ""
     for index, clause in enumerate(clauses):
         match = (_REVIEW_OPERATOR if review else DIRECTIVE).search(clause)
         if match is None:
@@ -1601,8 +1607,9 @@ def _directive_clauses(line: str, spans, source: SourceLocation, *, review: bool
                 action = action[:trailing.start()].rstrip(",")
             # An explicit exception in the next sentence qualifies the
             # preceding clause. Do not attach unrelated explanatory prose.
-            if index + 1 < len(clauses) and _EXCEPTION_CLAUSE.match(clauses[index + 1]):
-                condition = (condition + " " + clauses[index + 1]).strip()
+            adjacent = clauses[index + 1] if index + 1 < len(clauses) else following
+            if _EXCEPTION_CLAUSE.match(adjacent):
+                condition = (condition + " " + adjacent).strip()
             condition = re.sub(r"\0(\d+)\0", restore, condition)
         if prefix in {"you", "please"} or re.fullmatch(r"[^:]+:\s*\0\d+\0", prefix):
             prefix = ""
@@ -1625,6 +1632,7 @@ def _directives(file: str, context: _InstructionContext, candidates: list[tuple[
             continue
         row = context.lines[number - 1]
         start = context.text.index(line, row.start, row.end)
+        exception = None
         if _REVIEW_OPERATOR.search(_EMPHASIS.sub("", line)):
             # Keep the operator's source line. Only extend through contiguous
             # prose without a second operator, within the same prose budget.
@@ -1640,20 +1648,25 @@ def _directives(file: str, context: _InstructionContext, candidates: list[tuple[
             while index + 1 < len(candidates):
                 following, tail = candidates[index + 1]
                 other = context.lines[following - 1]
-                if context.text[end - 1] in ".?!;:" and not (review and _EXCEPTION_CLAUSE.match(tail)):
+                if (following != candidates[index][0] + 1 or not tail or other.kind != "prose" or "\0" in tail):
                     break
-                if (following != candidates[index][0] + 1 or not tail or other.kind != "prose"
-                        or (tail.endswith(",") and _LEADING_CONDITION.fullmatch(tail))
-                        or _REVIEW_OPERATOR.search(_EMPHASIS.sub("", tail)) or "\0" in tail):
-                    break
-                right = context.text.index(tail, other.start, other.end) + len(tail)
+                left = context.text.index(tail, other.start, other.end)
+                right = left + len(tail)
                 if right - start > 512:
+                    break
+                plain_tail = _EMPHASIS.sub("", tail)
+                if review and _EXCEPTION_CLAUSE.match(plain_tail):
+                    exception = tail, context.inline_ranges(left, right)
+                    break
+                if (context.text[end - 1] in ".?!;:" or _REVIEW_OPERATOR.search(plain_tail)
+                        or (tail.endswith(",") and _LEADING_CONDITION.fullmatch(tail))):
                     break
                 index += 1
                 end = right
             line = context.text[start:end]
         spans = context.inline_ranges(start, start + len(line))
-        yield from _directive_clauses(line, spans, SourceLocation(file, number + offset), review=review)
+        yield from _directive_clauses(line, spans, SourceLocation(file, number + offset),
+                                      review=review, exception=exception)
 
 
 def _conflict_locations(rows: list[_Directive]) -> tuple[SourceLocation, ...]:
