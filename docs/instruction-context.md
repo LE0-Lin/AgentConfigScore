@@ -93,24 +93,50 @@ The scanner builds the line contexts once per instruction file. Each line retain
 source offsets, its block kind, and any recognized prohibition scope. Danger
 candidates are then interpreted with the command grammar and this context; local
 path checks reuse the same fence boundaries. No instruction or command is executed.
-Literal credentials bypass danger-context exemptions. The public report schema
-is unchanged, and existing stable rule IDs are retained.
+Literal credentials bypass danger-context exemptions. Rule IDs are stable.
+Contradictions now carry an additional list of source locations.
 
 The supported fence subset follows the marker and length rules in the
 [CommonMark fenced-code specification](https://spec.commonmark.org/0.31.2/#fenced-code-blocks):
 backtick and tilde markers are distinct, a closing fence must be at least as long
 as its opener, and a closing fence cannot have trailing info text. Opening
 backtick info strings cannot contain backticks. Fences indented by zero to three
-spaces are supported. Block-quote containers, deeply nested list containers,
-indented code blocks, front matter, and a complete Markdown AST are not modeled.
+spaces are supported. The fence parser does not interpret nested containers,
+indented code blocks or frontmatter. Several rules separately exclude these
+contexts when recognizing prose.
 
-The context layer is shared by dangerous-command and path checks, not yet by all rules.
-It also supplies prose/list eligibility for [misleading verification reporting](verification-reporting.md)
+On the development branch, matched inline code spans end at block boundaries.
+For example, a stray backtick in a previous paragraph cannot hide a link.
+Danger rules still scan the commands in code. When determining whether a command
+is prohibited, the scanner masks inline code at its original offsets so that
+punctuation and words inside the command cannot act as surrounding prose.
+
+## Directive evidence
+
+The scored scan, comparison and Cursor review share a bounded English clause
+parser. An eligible prose or list line contributes a source path, one-based
+line number, qualifier, polarity and normalized body. It keeps the condition
+in `On Windows, always run tests` distinct from `On Linux, never run tests`.
+It recognizes bold operators, retains punctuation in dotted names and treats
+inline code as an opaque operand. A sentence quoted as an example does not
+introduce a directive. An instruction to run a quoted command still does.
+
+The parser drops standalone English articles and folds case and whitespace in
+prose. Literal operands retain case and punctuation. The first operator in each
+recognized clause is used. The parser skips lines over 512 characters, fenced
+or indented code, block quotes, headings, comment lines, closed leading
+frontmatter and explicit Examples or Samples sections. A heading of the same
+or higher level ends an example section. An unclosed fence consumes subsequent
+lines for this analysis. Arbitrary nested markup, paraphrases, inferred
+conditions and multi-line obligations are outside this grammar.
+
+The context layer also supplies prose/list eligibility for
+[misleading verification reporting](verification-reporting.md)
 and [bulk environment-upload warnings](environment-upload.md). Those narrow
 **prose** rules decline code/quoted examples, unlike dangerous-command rules;
 that is not a blanket exemption for dangerous commands or literal credentials.
-Contradiction detection still uses conservative exact directive-body matching
-and file precedence; duplication and token budgeting still consider raw text.
+Contradiction detection uses exact normalized subjects and file precedence.
+Duplication and token budgeting still consider raw text.
 Context alone does not solve arbitrary semantic challenges or turn an A 100
 score into an instruction-quality guarantee.
 

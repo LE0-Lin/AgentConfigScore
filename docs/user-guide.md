@@ -111,6 +111,17 @@ For a `contradiction`, check the file and line on each side. For a
 `directive-polarity-flip`, check whether a new `AGENTS.override.md` reversed
 an instruction in the same directory. Both scores can still be 100.
 
+### Check which files still receive a directive
+
+```bash
+agent-config-score compare ../repo-base . --target src/app.ts --target src/app.tsx --json
+agent-config-score diff HEAD --target src/app.tsx
+```
+
+On the development branch, add up to 64 repository-relative paths. ACS checks each path separately for AGENTS, Claude, Gemini, Copilot and Cursor sources. Paths need not exist. The advisory `directive_review` adds no penalties or exit conditions.
+
+If a rule moves into a subdirectory, look for `moved` inside it and `scope_lost` outside. Check `missing` against the baseline line. Inspect `review` for possible rewrites and `unknown` for uncertain scope. A match in another tool (`also_in`) cannot establish coverage for the original tool. See [scope assumptions and examples](regression-coverage.md#target-directives).
+
 ## 5. Exit codes and resolving failures
 
 - **Exit `1` (`diff` / `compare`)**: the regression gate failed. Fix the

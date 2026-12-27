@@ -3,6 +3,8 @@
 AgentConfigScore keeps deliberately different forms of evidence:
 
 - an offline adversarial mutation suite for reproducible rule behavior;
+- [directive changes and performance](directive-context/README.md) on pinned
+  public documents and generated workloads;
 - a pinned public-repository smoke suite for checking scanner noise on real inputs;
 - a separate review-comparison workflow for importing blinded AI decisions against declared reference labels.
 

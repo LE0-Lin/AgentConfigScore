@@ -74,6 +74,17 @@ agent-config-score compare ../repo-base . --max-drop 0 --fail-on-new-errors
 
 遇到 `contradiction` 时，可直接核对双方的文件和行号。遇到 `directive-polarity-flip` 时，也要检查新增的 `AGENTS.override.md` 是否反转了同目录的指令。此时两侧仍可能都是 100 分。
 
+### 检查哪些文件仍受约束
+
+```bash
+agent-config-score compare ../repo-base . --target src/app.ts --target src/app.tsx --json
+agent-config-score diff HEAD --target src/app.tsx
+```
+
+开发版支持最多 64 个仓库相对路径，文件可以尚未创建。ACS 按路径分别检查 AGENTS、Claude、Gemini、Copilot 和 Cursor 的配置。`directive_review` 只供审查，不增加扣分或退出条件。
+
+把规则下移到子目录后，目录内可能显示 `moved`，目录外显示 `scope_lost`。遇到 `missing` 请核对基线行，`review` 表示可能有改写，`unknown` 表示作用域不确定。`also_in` 提供其他工具中的匹配位置，不能据此认定原工具仍能读到该约束。详见[作用域假设与示例（英文）](../regression-coverage.md#target-directives)。
+
 ## 5. 退出码与处理方式
 
 - **返回 `1`（`diff` / `compare`）**：未通过回归门禁。修复指令改动；若确认属于合理例外，则在基线配置中添加带规则 ID、原因和到期日的豁免（[可审计豁免（英文）](../../README.md#auditable-exceptions)）。

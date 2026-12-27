@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+- Add optional [target directive review](docs/regression-coverage.md#target-directives)
+  to `compare` and `diff`. Estimate changes within the same context size band
+  no longer report a resolved and a new size warning.
+
+- Count repeated findings in scored comparisons and detect replacements of
+  parsed commands in Markdown code, download pipelines and credential literals.
+  A new ignore entry cannot hide a candidate file from the same comparison.
+- Use Markdown context, literal operands and explicit conditions for directive
+  matching. Report both sides of a contradiction and catch reversals when a
+  same-directory AGENTS override takes effect or is removed.
+- Keep inline punctuation out of prohibition checks, recognize inline
+  `sudo`, and redact credential patterns in dynamic finding messages.
+- Reduce repeated path lookups and avoid enumerating duplicate directive
+  pairs in the scored scan. See the [offline replay](benchmarks/directive-context/README.md).
+
 ## v0.27.1
 
 - Extend `examples/approval-gate/` with `scoped_gate.py` for real,

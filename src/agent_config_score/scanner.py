@@ -20,7 +20,10 @@ from urllib.parse import unquote, urlsplit
 from .config import Suppression
 from .provenance import ToolIdentity, capture_tool_identity
 from .rules import CATEGORY_CAPS, PATTERN_RULES, RULES_BY_CODE
-from .scopes import PROFILE as CURSOR_SCOPE_PROFILE, CursorRuleModel, ScopeInputError, normalize_targets, parse_cursor_rule
+from .scopes import (
+    PROFILE as CURSOR_SCOPE_PROFILE, CursorRuleModel, ScopeGlob, ScopeInputError,
+    copilot_scope, normalize_targets, parse_cursor_rule,
+)
 
 AGENTS_FILENAMES = {"AGENTS.md", "AGENTS.override.md"}
 AGENTS_FILENAMES_CASEFOLD = {name.casefold() for name in AGENTS_FILENAMES}
@@ -1577,13 +1580,30 @@ def _directive_clauses(line: str, spans):
             yield "pos" if match[1] in {"always", "must"} else "neg", qualifier, body
 
 
-def _directives(file: str, context: _InstructionContext, candidates: list[tuple[int, str]], *, offset: int = 0):
+def _directives(file: str, context: _InstructionContext, candidates: list[tuple[int, str]], *,
+                offset: int = 0, continuations: bool = False):
     """Match operators in prose, retaining literal operands and their punctuation."""
-    for number, line in candidates:
+    for index, (number, line) in enumerate(candidates):
         if not line or "\0" in line:
             continue
         row = context.lines[number - 1]
         start = context.text.index(line, row.start, row.end)
+        if continuations and DIRECTIVE.search(line):
+            # Keep the operator's source line. Only extend through contiguous
+            # prose without a second operator, within the same prose budget.
+            end = start + len(line)
+            while index + 1 < len(candidates) and context.text[end - 1] not in ".?!;:":
+                following, tail = candidates[index + 1]
+                other = context.lines[following - 1]
+                if (following != candidates[index][0] + 1 or not tail or other.kind != "prose"
+                        or DIRECTIVE.search(tail) or "\0" in tail):
+                    break
+                right = context.text.index(tail, other.start, other.end) + len(tail)
+                if right - start > 512:
+                    break
+                index += 1
+                end = right
+            line = context.text[start:end]
         for polarity, qualifier, body in _directive_clauses(line, context.inline_ranges(start, start + len(line))):
             yield _Directive(SourceLocation(file, number + offset), polarity, qualifier, body)
 
@@ -2010,6 +2030,175 @@ class _ScanEvidence:
     directives: list[_Directive]
     hidden: set[str]
     matches: dict[tuple[str, int, str], list[tuple[str, ...]]]
+    policy: dict[str, tuple[list[tuple[int, str]], list[_Directive]]]
+
+
+def _selected_agents(texts: dict[str, str]) -> dict[PurePosixPath, str]:
+    selected = {}
+    for file, text in texts.items():
+        path = PurePosixPath(file)
+        if not _is_agents_filename(path.name) or not text.strip():
+            continue
+        if path.parent not in selected or path.name.casefold() == "agents.override.md":
+            selected[path.parent] = file
+    return selected
+
+
+@dataclass(frozen=True)
+class _Attachment:
+    tool: str
+    directory: PurePosixPath = PurePosixPath(".")
+    mode: str = "always"
+    patterns: tuple[ScopeGlob, ...] = ()
+
+    def state(self, target: PurePosixPath) -> str:
+        if self.directory not in target.parents or self.mode in {"inactive", "ignored"}:
+            return "inactive"
+        if self.mode == "always":
+            return "active"
+        if self.mode == "patterns":
+            return "active" if any(p.matches(str(target)) for p in self.patterns) else "inactive"
+        return "unknown"
+
+
+def _attachments(scan: _ScanEvidence):
+    selected = _selected_agents(scan.texts)
+    for file, text in scan.texts.items():
+        path = PurePosixPath(file)
+        if _is_agents_filename(path.name):
+            mode = "always" if selected.get(path.parent) == file else "inactive"
+            rule = _Attachment("agents", path.parent, mode)
+        elif path.name == "CLAUDE.md":
+            directory = path.parent.parent if path.parent.name == ".claude" else path.parent
+            rule = _Attachment("claude", directory)
+        elif file.startswith(".claude/rules/"):
+            rule = _Attachment("claude", mode="unknown")
+        elif path.name == "GEMINI.md":
+            rule = _Attachment("gemini", path.parent)
+        elif file == ".github/copilot-instructions.md":
+            rule = _Attachment("copilot")
+        elif file.startswith(".github/instructions/") and file.endswith(".instructions.md"):
+            mode, patterns = copilot_scope(text)
+            rule = _Attachment("copilot", mode=mode, patterns=patterns)
+        elif file.startswith(".cursor/rules/"):
+            model = parse_cursor_rule(file, text)
+            rule = _Attachment("cursor", mode=model.mode, patterns=model.patterns)
+        elif file == ".cursorrules":
+            rule = _Attachment("cursor", mode="unknown")
+        else:
+            continue
+        if file in scan.hidden:
+            rule = _Attachment(rule.tool, rule.directory, "unknown")
+        yield file, rule
+
+
+@dataclass
+class _TargetView:
+    sources: dict[str, list[str]]
+    effective: dict[str, list[_Directive]]
+    inactive: dict[tuple[str, str], _Directive]
+    uncertain: set[str]
+    prose: dict[str, SourceLocation]
+
+
+def _target_view(scan: _ScanEvidence, files: list[tuple[str, _Attachment]], target: PurePosixPath) -> _TargetView:
+    """Index effective subjects, keeping shadowed evidence separate."""
+    active, unknown = [], []
+    effective = {}
+    inactive = {}
+    uncertain = set()
+    prose = {}
+    for file, rule in files:
+        lines, rows = scan.policy[file]
+        state = rule.state(target)
+        if state == "unknown":
+            unknown.append(file)
+            uncertain.update(r.subject for r in rows)
+            continue
+        if state == "inactive":
+            for row in rows:
+                inactive.setdefault((row.subject, row.polarity), row)
+            continue
+        active.append(file)
+        for number, line in lines:
+            if line:
+                prose.setdefault(line, SourceLocation(file, number))
+        for row in rows:
+            # Only AGENTS has modeled nearer-directory precedence. Preserve
+            # simultaneous opposites everywhere else, including within a file.
+            previous = effective.get(row.subject)
+            if previous and rule.tool == "agents" and previous[0].source.file != file:
+                previous = None
+            if previous is None:
+                previous = effective[row.subject] = []
+            previous.append(row)
+    return _TargetView({"active": active, "unknown": unknown}, effective, inactive, uncertain, prose)
+
+
+def _target_changes(before: _TargetView, after: _TargetView, others: dict[str, _TargetView]) -> dict:
+    # Novel prose may be a paraphrase, including a weaker modal outside our
+    # grammar. Offer a location only when there is a single candidate.
+    additions = [loc for line, loc in after.prose.items() if line not in before.prose]
+    changes = []
+    retained = ambiguous = 0
+    for subject, rows in before.effective.items():
+        if len({r.polarity for r in rows}) > 1:
+            ambiguous += 1
+            continue
+        original = rows[0]
+        current = after.effective.get(subject, [])
+        opposite = next((r for r in current if r.polarity != original.polarity), None)
+        same = [r for r in current if r.polarity == original.polarity]
+        location = None
+        if opposite:
+            kind = "conflict" if same else "reversed"
+            location = opposite.source
+        elif same:
+            if {r.source.file for r in rows}.intersection(r.source.file for r in same):
+                retained += 1
+                continue
+            kind, location = "moved", same[0].source
+        elif subject in after.uncertain or original.source.file in after.sources["unknown"]:
+            kind = "unknown"
+        elif (shadow := after.inactive.get((subject, original.polarity))) is not None:
+            kind, location = "scope_lost", shadow.source
+        elif additions:
+            kind = "review"
+            if len(additions) == 1:
+                location = additions[0]
+        else:
+            kind = "missing"
+        # A matching source under another profile is a review lead only.
+        also_in = []
+        for tool, view in others.items():
+            matches = view.effective.get(subject, [])
+            if matches and all(r.polarity == original.polarity for r in matches):
+                also_in.append({"tool": tool, **asdict(matches[0].source)})
+        changes.append({"kind": kind, "base": asdict(original.source), "also_in": also_in,
+                        "head": asdict(location) if location else None})
+    return {"base": before.sources, "head": after.sources, "retained": retained,
+            "ambiguous": ambiguous, "changes": changes}
+
+
+def _directive_review(base: _ScanEvidence, head: _ScanEvidence, targets: tuple[str, ...]) -> dict:
+    def prepare(scan):
+        groups = defaultdict(list)
+        for file, rule in _attachments(scan):
+            groups[rule.tool].append((file, rule))
+        for group in groups.values():
+            group.sort(key=lambda item: (len(item[1].directory.parts), item[0]))
+        return groups
+
+    old, new = prepare(base), prepare(head)
+    views = []
+    for name in targets:
+        target = PurePosixPath(name)
+        active = {tool: _target_view(head, new[tool], target) for tool in sorted(old.keys() | new.keys())}
+        for tool, after in active.items():
+            before = _target_view(base, old[tool], target)
+            others = {key: view for key, view in active.items() if key != tool}
+            views.append({"target": name, "tool": tool, **_target_changes(before, after, others)})
+    return {"profile": "target-directives-v1", "views": views}
 
 
 def analyze(root: Path, *, suppressions: tuple[Suppression, ...] = ()) -> Report:
@@ -2020,6 +2209,7 @@ def analyze(root: Path, *, suppressions: tuple[Suppression, ...] = ()) -> Report
 def _scan(
     root: Path, *, suppressions: tuple[Suppression, ...] = (),
     patterns: list[str] | None = None, baseline_patterns: list[str] | None = None,
+    collect_policy: bool = False,
 ) -> tuple[Report, _ScanEvidence]:
     """Keep scan-time text internal for comparisons; never attach it to Report."""
     tool = capture_tool_identity()
@@ -2037,6 +2227,7 @@ def _scan(
     for name in _repository_path_index(root):
         paths_by_name[name.rsplit("/", 1)[-1]].append(name)
     texts: dict[str, str] = {}
+    policy = {}
     directives: list[_Directive] = []
     matches = defaultdict(list)
     findings: list[Finding] = []
@@ -2048,6 +2239,8 @@ def _scan(
         texts[rel] = text
         context = _instruction_context(text)
         candidates, _ = _policy_lines(context)
+        if collect_policy:
+            policy[rel] = candidates, list(_directives(rel, context, candidates, continuations=True))
         directives.extend(_directives(rel, context, candidates))
         if not text.strip():
             findings.append(_finding("empty-instructions", rel))
@@ -2197,7 +2390,7 @@ def _scan(
             ),
         ),
     )
-    return report, _ScanEvidence(texts, directives, hidden, matches)
+    return report, _ScanEvidence(texts, directives, hidden, matches, policy)
 
 
 def badge_svg(report: Report) -> str:

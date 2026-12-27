@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from collections import Counter
 from dataclasses import dataclass
+import re
 from pathlib import Path, PurePosixPath
 
 from .config import Suppression
@@ -13,10 +14,12 @@ from .scanner import (
     _ScanEvidence,
     _finding,
     _ignore_patterns,
-    _is_agents_filename,
+    _directive_review,
     _matching_suppression,
     _scan,
+    _selected_agents,
 )
+from .scopes import normalize_targets
 
 
 def _observations(findings: list[Finding], scan: _ScanEvidence):
@@ -29,7 +32,10 @@ def _observations(findings: list[Finding], scan: _ScanEvidence):
         file, line, code = finding.file, finding.line, finding.code
         matched = matches.get((file, line, code))
         identity = next(matched) if matched is not None else ()
-        key = (finding.severity, code, file, finding.message, identity)
+        # Estimated size varies with every edit. The rule ID already
+        # distinguishes the two size thresholds.
+        message = "" if code in {"context-large", "context-too-large"} else finding.message
+        key = (finding.severity, code, file, message, identity)
         if line and file not in lines:
             lines[file] = scan.texts[file].splitlines()
         yield key, lines[file][line - 1].strip() if line else "", finding
@@ -54,17 +60,6 @@ def _unmatched(own, other) -> list[Finding]:
         else:
             result.append(finding)
     return result
-
-
-def _selected_agents(texts: dict[str, str]) -> dict[PurePosixPath, str]:
-    selected = {}
-    for file, text in texts.items():
-        path = PurePosixPath(file)
-        if not _is_agents_filename(path.name) or not text.strip():
-            continue
-        if path.parent not in selected or path.name.casefold() == "agents.override.md":
-            selected[path.parent] = file
-    return selected
 
 
 def _regression_findings(base: _ScanEvidence, head: _ScanEvidence) -> list[Finding]:
@@ -130,6 +125,7 @@ class RegressionReport:
     delta: int
     new_findings: list[Finding]
     resolved_findings: list[Finding]
+    directive_review: dict | None = None
 
     @property
     def new_errors(self) -> list[Finding]:
@@ -137,6 +133,7 @@ class RegressionReport:
 
     def to_dict(self) -> dict:
         return {
+            **({"directive_review": self.directive_review} if self.directive_review is not None else {}),
             "base": self.base.to_dict(),
             "head": self.head.to_dict(),
             "delta": self.delta,
@@ -150,6 +147,7 @@ def compare(
     head_root: Path,
     *,
     suppressions: tuple[Suppression, ...] = (),
+    targets: list[str] | None = None,
 ) -> RegressionReport:
     # The caller supplies the baseline repository suppressions. Applying the
     # same trusted suppression set to both trees prevents a candidate PR from
@@ -157,10 +155,12 @@ def compare(
     # Reuse exactly the text that produced each scan's findings. A second,
     # unguarded read could see different text, skip an I/O failure, or follow
     # an instruction alias replaced after scanning.
+    paths = normalize_targets(targets) if targets is not None else ()
     patterns = _ignore_patterns(base_root.resolve())
-    base, before = _scan(base_root, suppressions=suppressions, patterns=patterns)
+    base, before = _scan(base_root, suppressions=suppressions, patterns=patterns, collect_policy=bool(paths))
     head, after = _scan(head_root, suppressions=suppressions,
-                        patterns=_ignore_patterns(head_root.resolve()), baseline_patterns=patterns)
+                        patterns=_ignore_patterns(head_root.resolve()), baseline_patterns=patterns,
+                        collect_policy=bool(paths))
     old = list(_observations(base.findings, before))
     new = list(_observations(head.findings, after))
     candidate_findings = _unmatched(new, old)
@@ -196,12 +196,43 @@ def compare(
         delta=head.score - base.score,
         new_findings=new_findings,
         resolved_findings=resolved_findings,
+        directive_review=_directive_review(before, after, paths) if paths else None,
     )
+
+
+def review_lines(review: dict):
+    def location(row):
+        return f"{row['file']}:{row['line']}"
+
+    if not review["views"]:
+        yield "No sources in the supported profiles."
+    for view in review["views"]:
+        label = f"{view['tool']} / {view['target']}"
+        unknown = sorted(set(view["base"]["unknown"] + view["head"]["unknown"]))
+        yield (f"{label} | active files {len(view['base']['active'])} -> {len(view['head']['active'])}"
+               f" | retained {view['retained']} | ambiguous baseline {view['ambiguous']}")
+        for file in unknown:
+            yield f"  unknown scope  {file}"
+        groups = {}
+        for change in view["changes"]:
+            key = (change["kind"], change["base"]["file"], (change["head"] or {}).get("file"))
+            groups.setdefault(key, []).append(change)
+        for (kind, _, _), group in groups.items():
+            if len(group) > 3 and not any(c["also_in"] for c in group):
+                yield f"  {kind}  {len(group)} directives starting at {location(group[0]['base'])} (details in JSON)"
+                continue
+            for change in group:
+                destination = f" -> {location(change['head'])}" if change["head"] else ""
+                yield f"  {kind}  {location(change['base'])}{destination}"
+                for other in change["also_in"]:
+                    yield f"    also in {other['tool']}  {location(other)}"
 
 
 def markdown_report(report: RegressionReport, *, explain: bool = False) -> str:
     sign = "+" if report.delta > 0 else ""
     status = "✅ No regression" if report.delta >= 0 and not report.new_errors else "⚠️ Regression detected"
+    if report.directive_review is not None and report.delta >= 0 and not report.new_errors:
+        status = "No score drop or new errors"
     lines = [
         "## AgentConfigScore regression",
         "",
@@ -211,6 +242,11 @@ def markdown_report(report: RegressionReport, *, explain: bool = False) -> str:
         "| ---: | ---: | ---: | ---: | ---: |",
         f"| {report.base.score}/100 ({report.base.grade}) | {report.head.score}/100 ({report.head.grade}) | {sign}{report.delta} | {len(report.new_findings)} | {len(report.resolved_findings)} |",
     ]
+
+    if report.directive_review is not None:
+        body = "\n".join(review_lines(report.directive_review))
+        fence = "`" * max(3, 1 + max(map(len, re.findall(r"`+", body)), default=0))
+        lines.extend(["", "### Target directives (advisory)", "", fence, body, fence])
 
     if report.new_findings:
         lines.extend(["", "### New findings", ""])

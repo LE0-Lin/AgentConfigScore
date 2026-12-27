@@ -1,7 +1,98 @@
 # Regression input consistency and file-removal checks
 
-The tightened behavior below is available in **v0.24.0+**. Review new removal
-signals when upgrading from v0.23.0; numeric scoring and policy defaults are unchanged.
+The captured-source and exact-text move checks shipped in **v0.24.0**.
+The changes below retain the existing penalty weights and policy defaults.
+
+## Changes on the development branch
+
+### Target directives
+
+Use `compare BASE HEAD --target src/app.ts --target docs/example.ts` or
+`diff HEAD --target src/app.ts` to review coverage for individual paths.
+Moving a root instruction into `src/AGENTS.md` can preserve the rule for
+`src/app.ts` while dropping it for `docs/example.ts`. The existing file
+removal check still runs independently. Size warnings now match by file and
+threshold even when the estimated token count changes within that band.
+
+The optional JSON field `directive_review` uses profile `target-directives-v1`.
+Each view lists active and unknown files on both sides. These are static
+assumptions for files ACS discovered. ACS does not observe a running agent,
+follow imports, combine tools, or infer which instructions matter most.
+
+| Profile | Sources considered for one target |
+| --- | --- |
+| agents | One nonempty AGENTS file per ancestor directory, preferring AGENTS.override.md. The nearest directory wins for the same normalized subject. |
+| claude | Ancestor CLAUDE.md and .claude/CLAUDE.md files. Other root .claude/rules/ files have unknown scope. |
+| gemini | Ancestor GEMINI.md files. |
+| copilot | .github/copilot-instructions.md plus matching .github/instructions/**/*.instructions.md files. The coding-agent profile skips explicit coding-agent exclusions. |
+| cursor | Root .cursor/rules/ using the [Cursor model](cursor-scope.md). Manual selection and legacy .cursorrules stay unknown. |
+
+Copilot accepts scalar `applyTo` patterns with literal paths, `*`, whole
+`**` segments, comma lists and simple extension lists like `**/*.{ts,tsx}`.
+Quote leading wildcards. Unsupported metadata and more than 32 expanded
+patterns give unknown scope. New ignore exclusions also produce uncertainty.
+
+ACS compares distinct explicit English directives. It normalizes emphasis,
+direct address and equivalent operators such as “never” and “do not”.
+It preserves qualifiers and literal operands and can join adjacent prose
+after an operator within 512 characters. Complex conditions, implicit
+obligations, and changes to surrounding headings can escape this model.
+
+| Result | Evidence |
+| --- | --- |
+| retained / moved | The same subject and polarity remain active in the same file / another file of the same profile. |
+| reversed / conflict | The opposite polarity is now active alone / alongside the original. Ambiguous baseline subjects are counted separately and skipped. |
+| scope_lost | A matching directive exists in an inactive file and no active match remains. |
+| unknown | Scope is unresolved for the original file or a matching subject. Check the unknown source list even when there are no changes. |
+| review | No match and new eligible prose exists. Even unrelated edits can trigger this fallback. A single new line is shown as a lead. |
+| missing | No recognized match or new eligible prose explains the disappearance. |
+
+Locations point to baseline and candidate lines. `also_in` gives a matching
+location in another profile, which may have existed before the edit.
+The advisory adds no gate, rule ID or score. See the
+[offline replay](../benchmarks/directive-context/README.md#target-review).
+
+### Which files enter the gate
+
+When `.agentconfigscoreignore` changes, `compare` and `diff` inspect the union
+of candidate paths selected under the old and new patterns. Adding a dangerous
+instruction and ignoring it in the same change still produces a finding.
+Removing an exclusion also brings the file into scope. A previously covered
+file hidden by the candidate still participates in the removal check. The
+candidate's file list and score can therefore differ from a standalone scan.
+The optional Cursor commands continue to model each revision independently.
+
+### Which findings count as new
+
+Each occurrence consumes at most one match on the other side. The comparison
+uses severity, rule, file and message, then prefers unchanged source lines to
+locate insertions. Moving a block down ten lines is harmless. A fifth
+`rm-rf` in the same file is new even when four prior occurrences have used the
+entire 35-point danger budget.
+
+For `rm-rf`, `git-clean-force` and `docker-system-prune` inside inline code or
+fences, matching also uses the parsed argument list. Changing `rm -rf build`
+to `rm -rf src` resolves one occurrence and adds another. The same applies to
+changed credential literals and matched download-to-execution pipelines.
+These comparison keys stay in memory. Neither the literal nor a hash of it is
+added to reports. Reordered options or a change in quoting context can still
+request review. Other findings, including commands in free prose, have no
+operand identity. A one-for-one replacement under the same key can be missed.
+
+### Which instruction changed
+
+The [directive parser](instruction-context.md#directive-evidence) supplies both
+`contradiction` and `directive-polarity-flip`. The latter compares matching
+subjects with one unambiguous polarity per side. It also compares the selected
+nonempty `AGENTS.md` and `AGENTS.override.md` when priority switches in the same
+directory. A newly added child override does not reverse a parent's policy
+for the whole tree. The comparison makes no claim about other tools loading
+these files.
+
+For a contradiction, JSON keeps `file` as `(repo)` and adds `locations` with
+one witness per participating file and polarity. The CLI, Markdown and HTML
+show those lines. SARIF uses a primary location and related locations.
+Path-scoped suppressions still cannot silence repository-wide findings.
 
 ## One captured text per selected source
 
