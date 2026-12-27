@@ -36,6 +36,26 @@ class StrengthTests(unittest.TestCase):
             with self.subTest(new=new):
                 self.assertEqual(self.changes(old, new), [])
 
+    def test_soft_wrap_after_operator_keeps_obligation_and_location(self):
+        hard = "- You must\n  run tests."
+        self.assertEqual(self.changes("Always run tests.", hard), [])
+        change, = self.changes(hard, "You should\nrun tests.")
+        self.assertEqual(change["kind"], "weakened")
+        report = self.report(hard, "# Policy\nYou must\nnot run tests.")
+        self.assertEqual([(f.code, f.line) for f in report.new_errors], [("directive-polarity-flip", 2)])
+        self.assertEqual(report.directive_review["views"][0]["changes"][0]["kind"], "reversed")
+        for boundary in ["\n", "- ", "> ", "## ", "```\n"]:
+            with self.subTest(boundary=boundary):
+                self.assertEqual(self.changes("You must\n" + boundary + "run tests.", "Never run tests."), [])
+
+    def test_scored_flip_respects_wrapped_condition(self):
+        head = "If publishing,\nnever run tests."
+        self.assertEqual(self.report("Always run tests.", head).new_errors, [])
+        report = self.report("If publishing, always run tests.", head)
+        self.assertEqual([(f.code, f.line) for f in report.new_errors], [("directive-polarity-flip", 2)])
+        self.assertEqual(self.report("Always run tests.", "Never run tests\nif publishing.").new_errors, [])
+        self.assertEqual(self.changes("Always run tests", "Always run tests\nIf publishing,\nnever ship changes."), [])
+
     def test_condition_delta_is_direction_neutral(self):
         rule = "Always run tests."
         conditional = "If publishing, always run tests."

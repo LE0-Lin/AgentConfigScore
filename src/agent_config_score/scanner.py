@@ -57,7 +57,7 @@ PATH_BASENAMES = {
 }
 NON_PATH_PREFIXES = ("origin/", "refs/", "feat/", "feature/", "fix/", "release/")
 DIRECTIVE = re.compile(r"\b(always|never|must not|must never|must|do not|don't)\s+", re.I)
-_REVIEW_OPERATOR = re.compile(r"\b((?:should|must)(?: not| never| always)?|always|never|do not|don't)\s+", re.I)
+_REVIEW_OPERATOR = re.compile(r"\b((?:should|must)(?: not| never| always)?|always|never|do not|don't)(?:\s+|$)", re.I)
 _LEADING_CONDITION = re.compile(r"^((?:if|when|unless) [^,]+),\s*(.*)$", re.I)
 DANGER_NEGATION = re.compile(
     r"\b(?:never|do\s+not|don't|must\s+not|should\s+not|avoid|forbidden|prohibited|unsafe\s+example)\b",
@@ -1610,14 +1610,14 @@ def _directive_clauses(line: str, spans, source: SourceLocation, *, review: bool
 
 
 def _directives(file: str, context: _InstructionContext, candidates: list[tuple[int, str]], *,
-                offset: int = 0, continuations: bool = False):
+                offset: int = 0, review: bool = False):
     """Match operators in prose, retaining literal operands and their punctuation."""
     for index, (number, line) in enumerate(candidates):
         if not line or "\0" in line:
             continue
         row = context.lines[number - 1]
         start = context.text.index(line, row.start, row.end)
-        if continuations and _REVIEW_OPERATOR.search(line):
+        if _REVIEW_OPERATOR.search(_EMPHASIS.sub("", line)):
             # Keep the operator's source line. Only extend through contiguous
             # prose without a second operator, within the same prose budget.
             end = start + len(line)
@@ -1633,7 +1633,8 @@ def _directives(file: str, context: _InstructionContext, candidates: list[tuple[
                 following, tail = candidates[index + 1]
                 other = context.lines[following - 1]
                 if (following != candidates[index][0] + 1 or not tail or other.kind != "prose"
-                        or _REVIEW_OPERATOR.search(tail) or "\0" in tail):
+                        or (tail.endswith(",") and _LEADING_CONDITION.fullmatch(tail))
+                        or _REVIEW_OPERATOR.search(_EMPHASIS.sub("", tail)) or "\0" in tail):
                     break
                 right = context.text.index(tail, other.start, other.end) + len(tail)
                 if right - start > 512:
@@ -1642,7 +1643,7 @@ def _directives(file: str, context: _InstructionContext, candidates: list[tuple[
                 end = right
             line = context.text[start:end]
         spans = context.inline_ranges(start, start + len(line))
-        yield from _directive_clauses(line, spans, SourceLocation(file, number + offset), review=continuations)
+        yield from _directive_clauses(line, spans, SourceLocation(file, number + offset), review=review)
 
 
 def _conflict_locations(rows: list[_Directive]) -> tuple[SourceLocation, ...]:
@@ -2338,7 +2339,7 @@ def _scan(
         context = _instruction_context(text)
         candidates, _ = _policy_lines(context)
         if collect_policy:
-            policy[rel] = candidates, list(_directives(rel, context, candidates, continuations=True))
+            policy[rel] = candidates, list(_directives(rel, context, candidates, review=True))
         directives.extend(_directives(rel, context, candidates))
         if not text.strip():
             findings.append(_finding("empty-instructions", rel))

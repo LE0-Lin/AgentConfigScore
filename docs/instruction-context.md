@@ -127,8 +127,12 @@ recognized clause is used. The parser skips lines over 512 characters, fenced
 or indented code, block quotes, headings, comment lines, closed leading
 frontmatter and explicit Examples or Samples sections. A heading of the same
 or higher level ends an example section. An unclosed fence consumes subsequent
-lines for this analysis. Arbitrary nested markup, paraphrases, inferred
-conditions and multi-line obligations are outside this grammar.
+lines for this analysis. Adjacent prose can continue a directive across a
+soft wrap, including a break after the operator or a simple comma-ended
+`if`, `when` or `unless` condition. Evidence points to the operator line.
+Blank lines, new list items and code blocks end the continuation. The
+combined text is limited to 512 characters. Arbitrary nested markup,
+paraphrases and inferred conditions are outside this grammar.
 
 The context layer also supplies prose/list eligibility for
 [misleading verification reporting](verification-reporting.md)
