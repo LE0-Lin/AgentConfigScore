@@ -59,6 +59,7 @@ NON_PATH_PREFIXES = ("origin/", "refs/", "feat/", "feature/", "fix/", "release/"
 DIRECTIVE = re.compile(r"\b(always|never|must not|must never|must|do not|don't)\s+", re.I)
 _REVIEW_OPERATOR = re.compile(r"\b((?:should|must)(?: not| never| always)?|always|never|do not|don't)(?:\s+|$)", re.I)
 _LEADING_CONDITION = re.compile(r"^((?:if|when|unless) [^,]+),\s*(.*)$", re.I)
+_EXCEPTION_CLAUSE = re.compile(r"^(?:the (?:only )?exception is |exceptions?:\s+)", re.I)
 DANGER_NEGATION = re.compile(
     r"\b(?:never|do\s+not|don't|must\s+not|should\s+not|avoid|forbidden|prohibited|unsafe\s+example)\b",
     re.I,
@@ -1537,6 +1538,7 @@ class _Directive:
     body: str
     condition: str = ""
     advisory: bool = False
+    operands: tuple[str, ...] = ()
 
     @property
     def subject(self) -> str:
@@ -1559,7 +1561,7 @@ def _policy_clauses(prose: str, review: bool):
             yield sentence
 
 
-def _directive_clauses(line: str, spans, source: SourceLocation, *, review: bool):
+def _directive_clauses(line: str, spans, source: SourceLocation, *, review: bool, exception=None):
     # Keep inline code and quotes opaque while looking for prose operators and
     # sentence breaks. Restore operands verbatim, including case and punctuation.
     literals = []
@@ -1571,15 +1573,22 @@ def _directive_clauses(line: str, spans, source: SourceLocation, *, review: bool
     def restore(match: re.Match) -> str:
         return literals[int(match[1])]
 
-    parts = []
-    position = 0
-    for left, right in spans:
-        parts.extend([line[position:left], literal(line[left:right])])
-        position = right
-    parts.append(line[position:])
-    prose = _QUOTED.sub(lambda m: literal(re.sub(r"\0(\d+)\0", restore, m.group())), "".join(parts))
-    prose = " ".join(_EMPHASIS.sub("", prose).lower().split())
-    for clause in _policy_clauses(prose, review):
+    def normalize(text, ranges):
+        parts = []
+        position = 0
+        for left, right in ranges:
+            parts.extend([text[position:left], literal(text[left:right])])
+            position = right
+        parts.append(text[position:])
+        prose = _QUOTED.sub(lambda m: literal(re.sub(r"\0(\d+)\0", restore, m.group())), "".join(parts))
+        return " ".join(_EMPHASIS.sub("", prose).lower().split())
+
+    clauses = list(_policy_clauses(normalize(line, spans), review))
+    # Look ahead without emitting a second copy of the next line's operators.
+    if clauses and not clauses[-1]:
+        clauses.pop()
+    following = next(_policy_clauses(normalize(*exception), review)) if exception else ""
+    for index, clause in enumerate(clauses):
         match = (_REVIEW_OPERATOR if review else DIRECTIVE).search(clause)
         if match is None:
             continue
@@ -1596,6 +1605,11 @@ def _directive_clauses(line: str, spans, source: SourceLocation, *, review: bool
             elif trailing and not leading:
                 condition = trailing[1]
                 action = action[:trailing.start()].rstrip(",")
+            # An explicit exception in the next sentence qualifies the
+            # preceding clause. Do not attach unrelated explanatory prose.
+            adjacent = clauses[index + 1] if index + 1 < len(clauses) else following
+            if _EXCEPTION_CLAUSE.match(adjacent):
+                condition = (condition + " " + adjacent).strip()
             condition = re.sub(r"\0(\d+)\0", restore, condition)
         if prefix in {"you", "please"} or re.fullmatch(r"[^:]+:\s*\0\d+\0", prefix):
             prefix = ""
@@ -1606,7 +1620,8 @@ def _directive_clauses(line: str, spans, source: SourceLocation, *, review: bool
         if len(body) >= 4:
             operator = match[1]
             polarity = "pos" if operator in {"always", "must", "must always", "should", "should always"} else "neg"
-            yield _Directive(source, polarity, qualifier, body, condition, operator.startswith("should"))
+            operands = tuple(literals[int(i)] for i in re.findall(r"\0(\d+)\0", clause)) if review else ()
+            yield _Directive(source, polarity, qualifier, body, condition, operator.startswith("should"), operands)
 
 
 def _directives(file: str, context: _InstructionContext, candidates: list[tuple[int, str]], *,
@@ -1617,6 +1632,7 @@ def _directives(file: str, context: _InstructionContext, candidates: list[tuple[
             continue
         row = context.lines[number - 1]
         start = context.text.index(line, row.start, row.end)
+        exception = None
         if _REVIEW_OPERATOR.search(_EMPHASIS.sub("", line)):
             # Keep the operator's source line. Only extend through contiguous
             # prose without a second operator, within the same prose budget.
@@ -1629,21 +1645,28 @@ def _directives(file: str, context: _InstructionContext, candidates: list[tuple[
                     beginning = context.text.index(intro, left, row.start)
                     if end - beginning <= 512:
                         start = beginning
-            while index + 1 < len(candidates) and context.text[end - 1] not in ".?!;:":
+            while index + 1 < len(candidates):
                 following, tail = candidates[index + 1]
                 other = context.lines[following - 1]
-                if (following != candidates[index][0] + 1 or not tail or other.kind != "prose"
-                        or (tail.endswith(",") and _LEADING_CONDITION.fullmatch(tail))
-                        or _REVIEW_OPERATOR.search(_EMPHASIS.sub("", tail)) or "\0" in tail):
+                if (following != candidates[index][0] + 1 or not tail or other.kind != "prose" or "\0" in tail):
                     break
-                right = context.text.index(tail, other.start, other.end) + len(tail)
+                left = context.text.index(tail, other.start, other.end)
+                right = left + len(tail)
                 if right - start > 512:
+                    break
+                plain_tail = _EMPHASIS.sub("", tail)
+                if review and _EXCEPTION_CLAUSE.match(plain_tail):
+                    exception = tail, context.inline_ranges(left, right)
+                    break
+                if (context.text[end - 1] in ".?!;:" or _REVIEW_OPERATOR.search(plain_tail)
+                        or (tail.endswith(",") and _LEADING_CONDITION.fullmatch(tail))):
                     break
                 index += 1
                 end = right
             line = context.text[start:end]
         spans = context.inline_ranges(start, start + len(line))
-        yield from _directive_clauses(line, spans, SourceLocation(file, number + offset), review=review)
+        yield from _directive_clauses(line, spans, SourceLocation(file, number + offset),
+                                      review=review, exception=exception)
 
 
 def _conflict_locations(rows: list[_Directive]) -> tuple[SourceLocation, ...]:
@@ -2213,10 +2236,31 @@ def _replacement_lines(before: _TargetView, after: _TargetView):
             previous = i, j
 
 
+def _modal_rewrites(before: _TargetView, after: _TargetView):
+    """Locate possible rewrites when literal operands move across the modal."""
+    def key(row):
+        return row.polarity, row.condition, row.body.split()[0], row.operands
+
+    removed = defaultdict(list)
+    added = defaultdict(list)
+    for subject, rows in before.effective.items():
+        row = rows[0]
+        if (row.operands and row.operands[0] in row.qualifier and subject not in after.effective
+                and (subject, row.polarity) not in after.advice):
+            removed[key(row)].append(subject)
+    for identity, row in after.advice.items():
+        if (row.operands and not row.qualifier and identity not in before.advice and row.subject not in before.effective
+                and row.subject not in after.effective):
+            added[key(row)].append(row.source)
+    return {subjects[0]: added[k][0] for k, subjects in removed.items()
+            if len(subjects) == 1 and len(added[k]) == 1}
+
+
 def _target_changes(before: _TargetView, after: _TargetView, others: dict[str, _TargetView]) -> dict:
     old_actions = _unpaired_actions(before, after, baseline=True)
     new_actions = _unpaired_actions(after, before, baseline=False)
     unmatched_count = len(before.effective.keys() - after.effective.keys())
+    modal_rewrites = _modal_rewrites(before, after) if unmatched_count and after.advice else {}
     known = {line for lines in before.prose.values() for _, line in lines}
     additions = [SourceLocation(file, n) for file, lines in after.prose.items()
                  for n, line in lines if line and line not in known]
@@ -2259,6 +2303,8 @@ def _target_changes(before: _TargetView, after: _TargetView, others: dict[str, _
                 reason = "condition_changed"
         elif (shadow := after.inactive.get((subject, original.polarity))) is not None:
             kind, location = "scope_lost", shadow.source
+        elif subject in modal_rewrites:
+            kind, reason, location = "review", "possible_weakening", modal_rewrites[subject]
         elif additions:
             kind = "review"
             location = replacements.get(original.source)

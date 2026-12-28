@@ -87,6 +87,8 @@ agent-config-score diff HEAD --target src/app.tsx
 
 `weakened` 表示原有硬性要求只剩对应的建议，例如把 “You must run tests” 改成 “You should run tests”。条件或执行主体变化会标为 `review`，请对照前后行判断实际影响。
 
+原句未变但紧接着新增例外时，可能出现 `condition_added`。如果强制要求改成建议时措辞也有变化，`possible_weakening` 会标出可能对应的新句，供核对。
+
 ## 5. 退出码与处理方式
 
 - **返回 `1`（`diff` / `compare`）**：未通过回归门禁。修复指令改动；若确认属于合理例外，则在基线配置中添加带规则 ID、原因和到期日的豁免（[可审计豁免（英文）](../../README.md#auditable-exceptions)）。

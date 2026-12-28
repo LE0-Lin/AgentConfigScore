@@ -1,5 +1,39 @@
 # Directive changes on public Markdown files
 
+## First-parent changes in public repositories
+
+Replay [11 selected commits](transitions.json) or the broader
+[root-file screen](screen.tsv) from local project checkouts. Both commands
+verify blob IDs and compare temporary trees without running project code.
+Use the same driver and manifests for both builds.
+
+```bash
+PYTHONPATH=src python benchmarks/directive-context/transitions.py /repos
+PYTHONPATH=src python benchmarks/directive-context/transitions.py /repos --screen
+```
+
+Use `--cache` if the directory contains raw files named by Git blob ID.
+The screen takes up to 32 root file edits per project from available
+default-branch history, excluding initial additions. Each row pairs the
+commit with its actual first parent. Only the named root file is included.
+The focused set also includes ancestor AGENTS files for the listed target
+paths, including overrides where present. Targets are hypothetical. The
+sets overlap and were selected for diagnosis, without independent labels.
+
+| Case | Result |
+| --- | --- |
+| [Airflow](https://github.com/apache/airflow/commit/be28f7fe9c232a3985901073169eea77b38b1ea7) | The prohibition remained verbatim but gained an explicit exception. Line 26 changed from retained to review with `condition_added`. |
+| [AWS CDK](https://github.com/aws/aws-cdk/commit/d3039bff83) | A linked-issue requirement became advice and the PR types moved into the action. Line 335 now has a `possible_weakening` review reason. |
+| [WindieOS](https://github.com/buiilding/WindieOS/commit/68f0bed08a) | Both builds detected nine direct changes from requirement to recommendation. |
+| [Puka](https://github.com/jhh/puka/commit/51a2cf54b8) | Two root obligations moved into separate subtrees. Across five targets this gave two preserved moves and eight losses of scope. |
+| [Airflow](https://github.com/apache/airflow/commit/82b4d5750d523ae78cc5ceeb4e985ae2f55a473f) | 26 items need review. The two on-demand skills contain 59 and 108 distinct removed lines respectively, counting trimmed lines at least 40 characters long as substrings. These counts can overlap. Skills do not establish persistent coverage. |
+| [Codex](https://github.com/openai/codex/commit/4875084025582f9443afeb907e2aa20644241dda) | Both builds missed deletion of an imperative documentation update at line 299. It lacks an explicit modal. |
+
+Across the 239 root pairs from nine projects, only Airflow's new exception
+changed the result relative to `de874b0`. In the focused set, only that edit
+and the AWS CDK review changed. The comparison counts target-specific
+observations. They cannot be interpreted as independent accuracy estimates.
+
 ## Strength and rewrite replay
 
 ```bash

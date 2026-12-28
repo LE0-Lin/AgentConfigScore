@@ -61,6 +61,14 @@ or `subject_changed`. The parser handles simple `if`, `when` and `unless`
 clauses. It does not order conditions by logical strength. A leading
 condition needs a comma. Keep case-sensitive operands in inline code.
 
+An explicit exception immediately following a directive in the same text
+block can also change its condition. A separate list item or quoted example
+does not qualify the preceding rule. When the same literal operands move
+from the subject into a recommendation, a unique match on the action's
+first word, polarity and condition can produce `review` with reason
+`possible_weakening`. Inspect both lines to verify the actor and scope.
+See the [first-parent replay](../benchmarks/directive-context/README.md#first-parent-changes-in-public-repositories).
+
 For other rewrites, a single new line or an equal-length edit between
 two unique unchanged lines can supply a location for review. These hints
 cannot establish equivalent meaning. `also_in` gives a matching
