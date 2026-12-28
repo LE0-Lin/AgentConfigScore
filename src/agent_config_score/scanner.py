@@ -2626,8 +2626,9 @@ def _scan(
         ),
     )
     skills, skipped = {}, 0
-    if collect_policy and any(_is_agents_filename(PurePosixPath(name).name) for name in texts):
-        skills, skipped = _skill_index(root, paths_by_name.get("SKILL.md", []), patterns or [])
+    # The last AGENTS file can disappear in the same change that adds a skill.
+    if collect_policy and paths_by_name.get("SKILL.md"):
+        skills, skipped = _skill_index(root, paths_by_name["SKILL.md"], patterns or [])
     return report, _ScanEvidence(texts, directives, hidden, matches, policy, skills, skipped)
 
 

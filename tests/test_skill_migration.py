@@ -35,6 +35,18 @@ class MigrationTests(unittest.TestCase):
         del data["directive_review"]
         self.assertEqual(data, compare(*roots).to_dict())
 
+    def test_last_agents_file_replaced_by_skill(self):
+        for existing in (False, True):
+            before = {"AGENTS.md": RULE}
+            if existing:
+                before[SKILL] = HEADER + RULE
+            view = self.view(before, {SKILL: HEADER + RULE})
+            change, = view["changes"]
+            self.assertEqual(view["retained"], 0)
+            self.assertEqual(change.get("reason"), "skill_only")
+            self.assertEqual(change["head"], {"file": SKILL, "line": 5})
+            self.assertEqual(change["skill"], {"reference": None, "matched_in_base": existing})
+
     def test_preexisting_copy_and_inactive_reference(self):
         before = {"AGENTS.md": RULE, SKILL: HEADER + RULE}
         after = {"AGENTS.md": "# Build", "lib/AGENTS.md": LINK, SKILL: HEADER + RULE}
