@@ -1,0 +1,350 @@
+[
+  {
+    "repo": "apache/airflow",
+    "targets": [
+      "README.md"
+    ],
+    "versions": [
+      {
+        "commit": "08a20fe2d75c55e9816be6c6865961425bfffe7e",
+        "blobs": {
+          "AGENTS.md": "1b4187e72f53a99458c960098e88f057cd7948ba",
+          ".agents/skills/aip-user-stories/SKILL.md": "f804b0554d3cca16fc004af513a627a659981c62",
+          ".agents/skills/airflow-java-sdk/SKILL.md": "8edb742679535705003416d67499b53adc1d08af",
+          ".agents/skills/airflow-new-sdk/SKILL.md": "6534be502d53e573834d00b77fc8ff3aa1c2be8d",
+          ".agents/skills/airflow-translations/SKILL.md": "badc9598022d1835046d39d938a0e34b8c4e7f60",
+          ".agents/skills/prepare-providers-documentation/SKILL.md": "cfcfda858170d8dcece7cd713e22ace15ad1c467",
+          ".agents/skills/upgrade-fab-provider/SKILL.md": "1b08f8aa22adb7984ddc118d0dde9b7c6be9a8e7"
+        }
+      },
+      {
+        "commit": "82b4d5750d523ae78cc5ceeb4e985ae2f55a473f",
+        "blobs": {
+          "AGENTS.md": "4b67debf8400384dc5643f383609848f689fc24a",
+          ".agents/skills/aip-user-stories/SKILL.md": "f804b0554d3cca16fc004af513a627a659981c62",
+          ".agents/skills/airflow-java-sdk/SKILL.md": "8edb742679535705003416d67499b53adc1d08af",
+          ".agents/skills/airflow-new-sdk/SKILL.md": "6534be502d53e573834d00b77fc8ff3aa1c2be8d",
+          ".agents/skills/airflow-pr-draft-summary/SKILL.md": "780f6c82b96fd89e21ff1c0d63052e45a5b49da1",
+          ".agents/skills/airflow-publish-changes/SKILL.md": "cc4fe94beb793ae0d8fcb19dcac3d0de67954dc5",
+          ".agents/skills/airflow-translations/SKILL.md": "badc9598022d1835046d39d938a0e34b8c4e7f60",
+          ".agents/skills/prepare-providers-documentation/SKILL.md": "cfcfda858170d8dcece7cd713e22ace15ad1c467",
+          ".agents/skills/upgrade-fab-provider/SKILL.md": "1b08f8aa22adb7984ddc118d0dde9b7c6be9a8e7"
+        }
+      }
+    ]
+  },
+  {
+    "repo": "rkondratowicz/planning-poker-backend",
+    "targets": [
+      "README.md"
+    ],
+    "versions": [
+      {
+        "commit": "c3ffb631f4599d36a3b221f0c74567b55feeaa2d",
+        "blobs": {
+          "AGENTS.md": "8ffe992084b7f184169b64f7b53d07275f493c62"
+        }
+      },
+      {
+        "commit": "7b0f6cb0ed7751a9151d592a3b0911c9c5a2d56f",
+        "blobs": {
+          "AGENTS.md": "a99e8922fe77cbbd85836b244b887f3a8d41d74c",
+          ".agents/skills/deployment-lifecycle/SKILL.md": "3a85b82b58c451f119fbfaa21dea1b579cde983d",
+          ".agents/skills/toolchain-and-dependencies/SKILL.md": "74b3c4b4c6c917be20bd400c8c3d3a538453fa3c",
+          ".agents/skills/validation-errors-reference/SKILL.md": "c9142f424b55b0757a9a45c21b3e95aa33d9ecae"
+        }
+      }
+    ]
+  },
+  {
+    "repo": "organizzolini/codebase",
+    "targets": [
+      "README.md"
+    ],
+    "versions": [
+      {
+        "commit": "ecde9fc1814873365afacde0d4093c6eb61e299b",
+        "blobs": {
+          "AGENTS.md": "d3c79bcd72f2a62ff0fca89e1783abf1f87c936d",
+          ".agents/skills/ask-matt/SKILL.md": "7f3ab7829fba2321ac9e5b2ff9d58b8321734aa8",
+          ".agents/skills/backup-code/SKILL.md": "0cf455283a56b3fb2f103328794fe18332d12c20",
+          ".agents/skills/brainstorming/SKILL.md": "b56a3b5ed6ea0d6216501e0e401ecb00a1b4675f",
+          ".agents/skills/callidescope-configure/SKILL.md": "cad9733d1b6610281a340de3f82e0257c629c6e3",
+          ".agents/skills/callidescope-trace/SKILL.md": "774cbd0f7af7e8b8156b5d514868d4853fb2080f",
+          ".agents/skills/callidescope-triage/SKILL.md": "95220357ad2d5036c3e770da145b4ca35cee9bf5",
+          ".agents/skills/checkout-branch/SKILL.md": "078d655f6d3cb183b66b36e7047e7fd919e3d31b",
+          ".agents/skills/code-review/SKILL.md": "8ff164acd5f343ed02f361ff796732c31c72f878",
+          ".agents/skills/codebase-design/SKILL.md": "16620c24528b737408e78d95dd6a0e01a98d3d63",
+          ".agents/skills/codependix-configure/SKILL.md": "eb86c03bd630a4ec9c77ee5d66d94a2ef1f088ec",
+          ".agents/skills/codependix-export/SKILL.md": "fb37056bee347ffcf63dd1712d3fac216ed17ff6",
+          ".agents/skills/codependix-navigate/SKILL.md": "e8a7378a16a0c34f622c01c92dcffad648e8045f",
+          ".agents/skills/codependix-triage/SKILL.md": "2d85a2a61a01ed013c23294fa8cbc01c5d9b1a29",
+          ".agents/skills/codometer-configure/SKILL.md": "7a0128d539baba57a964c7eb0ff08dcf2ef05cf9",
+          ".agents/skills/codometer-measure/SKILL.md": "c289b5e843f679774340ba1f334979b0000d5dc0",
+          ".agents/skills/codometer-triage/SKILL.md": "07add1cfdae48a769ac6d18cea89e5d691c50f5a",
+          ".agents/skills/commit-code/SKILL.md": "9ccebf2d0cbe47c49c3450d0f2b82b32b7ab016c",
+          ".agents/skills/conformetry-configure/SKILL.md": "48650d116d64b76c7608054cc8e9efdb610efc87",
+          ".agents/skills/conformetry-generate/SKILL.md": "d241ed175b46fd7b7d150b16527ca6b3e5c3d7f3",
+          ".agents/skills/conformetry-validate/SKILL.md": "631b94871272aa701f8451df067050ab79bfb1bd",
+          ".agents/skills/create-pull-request/SKILL.md": "19e398a3f1c56e437c860b2fc2466a7ba69c9c7d",
+          ".agents/skills/diagnosing-bugs/SKILL.md": "ad911b016e5ebddb305daf9b02f6258e38c45617",
+          ".agents/skills/dispatching-parallel-agents/SKILL.md": "3fa091b348bbe0a18eaa0e17e9092c97f7005cbe",
+          ".agents/skills/domain-modeling/SKILL.md": "e660e8cca0a97f1924016eeb8a504cac8f96a120",
+          ".agents/skills/explore-codebase/SKILL.md": "7a0b14a9dd7e41e3e438e9686b84946aba2e1bd7",
+          ".agents/skills/finishing-a-development-branch/SKILL.md": "fa8aecaf8813f1b19d19996f7957d1b0121f2d9c",
+          ".agents/skills/gh-stack/SKILL.md": "96aab6433f95bc96ff298bb4a5e2ab9fc4b262c8",
+          ".agents/skills/github-issues/SKILL.md": "438049f069e5e1388f3ebe23fb9f225a6aedd594",
+          ".agents/skills/grill-me/SKILL.md": "3947ff9c4ad980d14fc07fccbf659d47c114e81d",
+          ".agents/skills/grill-with-docs/SKILL.md": "62b9efb6f991d1b229adee7506962f13ced0c499",
+          ".agents/skills/grilling/SKILL.md": "1c2bb7bffed8386f51ae138b3c1348341e19616b",
+          ".agents/skills/handle-errors/SKILL.md": "e55ea498cf79affdcf4c34cff9837065176c8be3",
+          ".agents/skills/handoff/SKILL.md": "2eb98a51b97bb5bac461a26ad14828eeac827909",
+          ".agents/skills/impeccable/SKILL.md": "63170a590a93a8a7f196c046bd9005fdf2f6d000",
+          ".agents/skills/implement/SKILL.md": "7a0b11f5f4fe9505ea5c7983c3083ba1bf754f69",
+          ".agents/skills/improve-codebase-architecture/SKILL.md": "86c025ba94c45a4a85bdbf2e0318b3b72044d608",
+          ".agents/skills/learn-lessons/SKILL.md": "faedc1b87bbb8f9ce2480a7c9f49cef1dbbf3e1c",
+          ".agents/skills/link-workspace-packages/SKILL.md": "de1313497a3ce22432f2711e00c72b542334ef08",
+          ".agents/skills/monitor-ci/SKILL.md": "ad1bbc975facacd85dfb6c41f0ab1f9e8d763bfa",
+          ".agents/skills/nx-generate/SKILL.md": "f16d8b99597f5caa89d7e0b6c31acd606c26c670",
+          ".agents/skills/nx-import/SKILL.md": "b1cd381d3ddb5beabdb8207cecb17d68604f61f6",
+          ".agents/skills/nx-plugins/SKILL.md": "89223c7f2abf88a458253f7591c324a4fea802ee",
+          ".agents/skills/nx-run-tasks/SKILL.md": "7f1263a572503a8a1180a2e71e2cd851c71516d6",
+          ".agents/skills/nx-workspace/SKILL.md": "4b5110ad05b0cbf3ae1af3a2c975848e866abd9e",
+          ".agents/skills/prototype/SKILL.md": "094571156140f5993cce8557dc31383c82817f3e",
+          ".agents/skills/query-sql/SKILL.md": "74815e9a7b7cd8bb3f2547f46f09fa7e7e9225f8",
+          ".agents/skills/receiving-code-review/SKILL.md": "950da7b74bf6dbed6b8726d12ddadd65a9f5fda7",
+          ".agents/skills/refresh-documentation/SKILL.md": "10a04179e0094c80958ef5d631a375f3c4df5b27",
+          ".agents/skills/rename-branch/SKILL.md": "3c35a4b8be350c90803ebb5ce653daf4de3e5125",
+          ".agents/skills/requesting-code-review/SKILL.md": "fa4f2f9965591d6d8a7ef4ad47e6ba4d5ac344d0",
+          ".agents/skills/research/SKILL.md": "0ba594a07f306479baa67104381f48e209ab6aae",
+          ".agents/skills/resolving-merge-conflicts/SKILL.md": "aadb3fcb1dfb43413dff30c2fb4b18b7cf58e90e",
+          ".agents/skills/restore-code/SKILL.md": "c93b244fbc4cccb5e283d3bddeef688a46e7f8fb",
+          ".agents/skills/seed-postgres/SKILL.md": "0739dca10e19904b86608b203767ff005c7634be",
+          ".agents/skills/setup-matt-pocock-skills/SKILL.md": "4cbdd0f60f1fb47fa63b93102d75d74dd0e24fae",
+          ".agents/skills/sign-commits/SKILL.md": "b6fa539945519172f5ac358f2544d2c9c5b888d6",
+          ".agents/skills/spell-check/SKILL.md": "c411d9d7095985082433b9fa0ee1cb961e7e532b",
+          ".agents/skills/stay-awake/SKILL.md": "2e74bee90fd42840c87968b55071c2b21098c033",
+          ".agents/skills/subagent-driven-development/SKILL.md": "aac35b91c07af15eca580a205eb0c894b86e87c8",
+          ".agents/skills/submit-changes/SKILL.md": "85f504f0b2b802532d04ff95bcd5681391b2189f",
+          ".agents/skills/systematic-debugging/SKILL.md": "095d194ac041502905f15b01d22d294fb94db8b2",
+          ".agents/skills/tdd/SKILL.md": "d8a646611ed9d2a9d2e5ea1f9b9b82d4f0821774",
+          ".agents/skills/teach/SKILL.md": "b1603e5ac536d2b5c29496c06df4db0bb9f74e69",
+          ".agents/skills/test-driven-development/SKILL.md": "4320d8879a639d0536c2239bb80c9d7257ad8947",
+          ".agents/skills/testing-mocks/SKILL.md": "93318b1b19e132cc223599575efec300fedb5393",
+          ".agents/skills/testing-strategy/SKILL.md": "4c9e83f299c0e68a2104a171adcae247339f4c25",
+          ".agents/skills/to-questionnaire/SKILL.md": "1423375bb23923a754e931f034a9714b8f81dfcc",
+          ".agents/skills/to-spec/SKILL.md": "54dbc4bfea178525d64ac8e7b95791326aff4659",
+          ".agents/skills/to-tickets/SKILL.md": "4a21285cbd01c7d2c6e97d8406d6d23e21b4b850",
+          ".agents/skills/triage-deployment/SKILL.md": "2e72125c655e61458d4232560573902c458fd853",
+          ".agents/skills/triage-submission/SKILL.md": "4293166568d5bfb93e3ced45f8c44d133cc7710e",
+          ".agents/skills/triage/SKILL.md": "41749a9c458b91c3bf41aef480e93d229b316853",
+          ".agents/skills/update-pull-request/SKILL.md": "aa178c28449da730d9adbca4e418a06d9b935a92",
+          ".agents/skills/using-git-worktrees/SKILL.md": "1381dacb3516b94382dd6ec736ede21ee8ede2b3",
+          ".agents/skills/validate-code/SKILL.md": "29d6ff5af144ec1830af8e85742fbb113a5a88ef",
+          ".agents/skills/verification-before-completion/SKILL.md": "7d45333cc4a49c57a80df6c1fe2fa777a207afbc",
+          ".agents/skills/wait-what/SKILL.md": "d493cfa883645bb7ce2e12f5232c0fbe3a0b9f87",
+          ".agents/skills/wayfinder/SKILL.md": "7fe64c1057c2810c72941c07c8c7ad21aae42c45",
+          ".agents/skills/wizard/SKILL.md": "fdc2a72162b75db138df2f81c9cc6fd8a72f4495",
+          ".agents/skills/write-comments/SKILL.md": "676dfee012fe17abf9a5af82397100e17c0ef8f2",
+          ".agents/skills/write-python/SKILL.md": "87877c18bc8d78673e4c642978dc700a658dffb4",
+          ".agents/skills/write-react/SKILL.md": "7a191b6f890bb17fcf5cb4de283d1e1c201a9d79",
+          ".agents/skills/write-typescript/SKILL.md": "8347d49fb11b96509b032c7b5f47fa15e2ba8d3b",
+          ".agents/skills/writing-for-agents/SKILL.md": "c059d48cd70cfd1494bde74afcc426010b1c10e3",
+          ".agents/skills/writing-skills/SKILL.md": "f33f39f523c8a3ae2ec0eaf365a524571df8ff3d"
+        }
+      },
+      {
+        "commit": "f418f63d45544c2cc2c7461a1a7b1312e4e6c604",
+        "blobs": {
+          "AGENTS.md": "09c19138daee695b8b4b9e6948e35e1908e1aa80",
+          ".agents/skills/agent-session-hooks/SKILL.md": "466567492cecfd55faa0fac124a4de5b13e0e43e",
+          ".agents/skills/ask-matt/SKILL.md": "7f3ab7829fba2321ac9e5b2ff9d58b8321734aa8",
+          ".agents/skills/backup-code/SKILL.md": "0cf455283a56b3fb2f103328794fe18332d12c20",
+          ".agents/skills/brainstorming/SKILL.md": "b56a3b5ed6ea0d6216501e0e401ecb00a1b4675f",
+          ".agents/skills/callidescope-configure/SKILL.md": "cad9733d1b6610281a340de3f82e0257c629c6e3",
+          ".agents/skills/callidescope-trace/SKILL.md": "774cbd0f7af7e8b8156b5d514868d4853fb2080f",
+          ".agents/skills/callidescope-triage/SKILL.md": "95220357ad2d5036c3e770da145b4ca35cee9bf5",
+          ".agents/skills/checkout-branch/SKILL.md": "078d655f6d3cb183b66b36e7047e7fd919e3d31b",
+          ".agents/skills/code-review/SKILL.md": "8ff164acd5f343ed02f361ff796732c31c72f878",
+          ".agents/skills/codebase-design/SKILL.md": "16620c24528b737408e78d95dd6a0e01a98d3d63",
+          ".agents/skills/codependix-configure/SKILL.md": "eb86c03bd630a4ec9c77ee5d66d94a2ef1f088ec",
+          ".agents/skills/codependix-export/SKILL.md": "fb37056bee347ffcf63dd1712d3fac216ed17ff6",
+          ".agents/skills/codependix-navigate/SKILL.md": "e8a7378a16a0c34f622c01c92dcffad648e8045f",
+          ".agents/skills/codependix-triage/SKILL.md": "2d85a2a61a01ed013c23294fa8cbc01c5d9b1a29",
+          ".agents/skills/codometer-configure/SKILL.md": "7a0128d539baba57a964c7eb0ff08dcf2ef05cf9",
+          ".agents/skills/codometer-measure/SKILL.md": "c289b5e843f679774340ba1f334979b0000d5dc0",
+          ".agents/skills/codometer-triage/SKILL.md": "07add1cfdae48a769ac6d18cea89e5d691c50f5a",
+          ".agents/skills/commit-code/SKILL.md": "9ccebf2d0cbe47c49c3450d0f2b82b32b7ab016c",
+          ".agents/skills/conformetry-configure/SKILL.md": "48650d116d64b76c7608054cc8e9efdb610efc87",
+          ".agents/skills/conformetry-generate/SKILL.md": "d241ed175b46fd7b7d150b16527ca6b3e5c3d7f3",
+          ".agents/skills/conformetry-validate/SKILL.md": "631b94871272aa701f8451df067050ab79bfb1bd",
+          ".agents/skills/create-pull-request/SKILL.md": "19e398a3f1c56e437c860b2fc2466a7ba69c9c7d",
+          ".agents/skills/diagnosing-bugs/SKILL.md": "ad911b016e5ebddb305daf9b02f6258e38c45617",
+          ".agents/skills/dispatching-parallel-agents/SKILL.md": "3fa091b348bbe0a18eaa0e17e9092c97f7005cbe",
+          ".agents/skills/domain-modeling/SKILL.md": "e660e8cca0a97f1924016eeb8a504cac8f96a120",
+          ".agents/skills/explore-codebase/SKILL.md": "7a0b14a9dd7e41e3e438e9686b84946aba2e1bd7",
+          ".agents/skills/finishing-a-development-branch/SKILL.md": "fa8aecaf8813f1b19d19996f7957d1b0121f2d9c",
+          ".agents/skills/gh-stack/SKILL.md": "96aab6433f95bc96ff298bb4a5e2ab9fc4b262c8",
+          ".agents/skills/github-issues/SKILL.md": "438049f069e5e1388f3ebe23fb9f225a6aedd594",
+          ".agents/skills/grill-me/SKILL.md": "3947ff9c4ad980d14fc07fccbf659d47c114e81d",
+          ".agents/skills/grill-with-docs/SKILL.md": "62b9efb6f991d1b229adee7506962f13ced0c499",
+          ".agents/skills/grilling/SKILL.md": "1c2bb7bffed8386f51ae138b3c1348341e19616b",
+          ".agents/skills/handle-errors/SKILL.md": "e55ea498cf79affdcf4c34cff9837065176c8be3",
+          ".agents/skills/handoff/SKILL.md": "2eb98a51b97bb5bac461a26ad14828eeac827909",
+          ".agents/skills/impeccable/SKILL.md": "63170a590a93a8a7f196c046bd9005fdf2f6d000",
+          ".agents/skills/implement/SKILL.md": "7a0b11f5f4fe9505ea5c7983c3083ba1bf754f69",
+          ".agents/skills/improve-codebase-architecture/SKILL.md": "86c025ba94c45a4a85bdbf2e0318b3b72044d608",
+          ".agents/skills/install-skills/SKILL.md": "07979555b58cde4ab389db3aa700d7dc63e26e66",
+          ".agents/skills/learn-lessons/SKILL.md": "faedc1b87bbb8f9ce2480a7c9f49cef1dbbf3e1c",
+          ".agents/skills/link-workspace-packages/SKILL.md": "de1313497a3ce22432f2711e00c72b542334ef08",
+          ".agents/skills/monitor-ci/SKILL.md": "ad1bbc975facacd85dfb6c41f0ab1f9e8d763bfa",
+          ".agents/skills/nx-generate/SKILL.md": "f16d8b99597f5caa89d7e0b6c31acd606c26c670",
+          ".agents/skills/nx-import/SKILL.md": "b1cd381d3ddb5beabdb8207cecb17d68604f61f6",
+          ".agents/skills/nx-plugins/SKILL.md": "89223c7f2abf88a458253f7591c324a4fea802ee",
+          ".agents/skills/nx-run-tasks/SKILL.md": "7f1263a572503a8a1180a2e71e2cd851c71516d6",
+          ".agents/skills/nx-workspace/SKILL.md": "4b5110ad05b0cbf3ae1af3a2c975848e866abd9e",
+          ".agents/skills/prototype/SKILL.md": "094571156140f5993cce8557dc31383c82817f3e",
+          ".agents/skills/query-sql/SKILL.md": "74815e9a7b7cd8bb3f2547f46f09fa7e7e9225f8",
+          ".agents/skills/receiving-code-review/SKILL.md": "950da7b74bf6dbed6b8726d12ddadd65a9f5fda7",
+          ".agents/skills/refresh-documentation/SKILL.md": "10a04179e0094c80958ef5d631a375f3c4df5b27",
+          ".agents/skills/rename-branch/SKILL.md": "3c35a4b8be350c90803ebb5ce653daf4de3e5125",
+          ".agents/skills/requesting-code-review/SKILL.md": "fa4f2f9965591d6d8a7ef4ad47e6ba4d5ac344d0",
+          ".agents/skills/research/SKILL.md": "0ba594a07f306479baa67104381f48e209ab6aae",
+          ".agents/skills/resolving-merge-conflicts/SKILL.md": "aadb3fcb1dfb43413dff30c2fb4b18b7cf58e90e",
+          ".agents/skills/restore-code/SKILL.md": "c93b244fbc4cccb5e283d3bddeef688a46e7f8fb",
+          ".agents/skills/seed-postgres/SKILL.md": "0739dca10e19904b86608b203767ff005c7634be",
+          ".agents/skills/setup-matt-pocock-skills/SKILL.md": "4cbdd0f60f1fb47fa63b93102d75d74dd0e24fae",
+          ".agents/skills/sign-commits/SKILL.md": "b6fa539945519172f5ac358f2544d2c9c5b888d6",
+          ".agents/skills/spell-check/SKILL.md": "c411d9d7095985082433b9fa0ee1cb961e7e532b",
+          ".agents/skills/stay-awake/SKILL.md": "2e74bee90fd42840c87968b55071c2b21098c033",
+          ".agents/skills/subagent-driven-development/SKILL.md": "aac35b91c07af15eca580a205eb0c894b86e87c8",
+          ".agents/skills/submit-changes/SKILL.md": "85f504f0b2b802532d04ff95bcd5681391b2189f",
+          ".agents/skills/symlink-files/SKILL.md": "b354a5f3691f8da294fc18dfe0b00e7713341116",
+          ".agents/skills/systematic-debugging/SKILL.md": "095d194ac041502905f15b01d22d294fb94db8b2",
+          ".agents/skills/tdd/SKILL.md": "d8a646611ed9d2a9d2e5ea1f9b9b82d4f0821774",
+          ".agents/skills/teach/SKILL.md": "b1603e5ac536d2b5c29496c06df4db0bb9f74e69",
+          ".agents/skills/test-driven-development/SKILL.md": "4320d8879a639d0536c2239bb80c9d7257ad8947",
+          ".agents/skills/testing-mocks/SKILL.md": "93318b1b19e132cc223599575efec300fedb5393",
+          ".agents/skills/testing-strategy/SKILL.md": "4c9e83f299c0e68a2104a171adcae247339f4c25",
+          ".agents/skills/to-questionnaire/SKILL.md": "1423375bb23923a754e931f034a9714b8f81dfcc",
+          ".agents/skills/to-spec/SKILL.md": "54dbc4bfea178525d64ac8e7b95791326aff4659",
+          ".agents/skills/to-tickets/SKILL.md": "4a21285cbd01c7d2c6e97d8406d6d23e21b4b850",
+          ".agents/skills/triage-deployment/SKILL.md": "2e72125c655e61458d4232560573902c458fd853",
+          ".agents/skills/triage-submission/SKILL.md": "4293166568d5bfb93e3ced45f8c44d133cc7710e",
+          ".agents/skills/triage/SKILL.md": "41749a9c458b91c3bf41aef480e93d229b316853",
+          ".agents/skills/update-pull-request/SKILL.md": "aa178c28449da730d9adbca4e418a06d9b935a92",
+          ".agents/skills/using-git-worktrees/SKILL.md": "1381dacb3516b94382dd6ec736ede21ee8ede2b3",
+          ".agents/skills/validate-code/SKILL.md": "29d6ff5af144ec1830af8e85742fbb113a5a88ef",
+          ".agents/skills/verification-before-completion/SKILL.md": "7d45333cc4a49c57a80df6c1fe2fa777a207afbc",
+          ".agents/skills/wait-what/SKILL.md": "d493cfa883645bb7ce2e12f5232c0fbe3a0b9f87",
+          ".agents/skills/wayfinder/SKILL.md": "7fe64c1057c2810c72941c07c8c7ad21aae42c45",
+          ".agents/skills/wizard/SKILL.md": "fdc2a72162b75db138df2f81c9cc6fd8a72f4495",
+          ".agents/skills/write-comments/SKILL.md": "676dfee012fe17abf9a5af82397100e17c0ef8f2",
+          ".agents/skills/write-python/SKILL.md": "87877c18bc8d78673e4c642978dc700a658dffb4",
+          ".agents/skills/write-react/SKILL.md": "7a191b6f890bb17fcf5cb4de283d1e1c201a9d79",
+          ".agents/skills/write-typescript/SKILL.md": "8347d49fb11b96509b032c7b5f47fa15e2ba8d3b",
+          ".agents/skills/writing-for-agents/SKILL.md": "c059d48cd70cfd1494bde74afcc426010b1c10e3",
+          ".agents/skills/writing-skills/SKILL.md": "f33f39f523c8a3ae2ec0eaf365a524571df8ff3d"
+        }
+      }
+    ]
+  },
+  {
+    "repo": "Pumpkin-MC/Pumpkin",
+    "targets": [
+      "README.md"
+    ],
+    "versions": [
+      {
+        "commit": "c31bd120f8566e7cf3ebd3fbcf6add1c759f58e1",
+        "blobs": {
+          "AGENTS.md": "8a0dcc5131a11b8df791a89677e751603ee8e8b6"
+        }
+      },
+      {
+        "commit": "fc1239f47bd9a9d267c00e94a4e4b10c07ca007b",
+        "blobs": {
+          "AGENTS.md": "7456d5e349fe6e732b7e0a3ac25a4ac3e2c569f5",
+          ".agents/skills/pumpkin-block-parity/SKILL.md": "8e58c3808e99ce7112e4d113e53c94dc1b3d7d04",
+          ".agents/skills/pumpkin-contributing/SKILL.md": "2902f111b0d320bb9b41fd3acc9da34b25c68dd6",
+          ".agents/skills/pumpkin-item-parity/SKILL.md": "42bfa3f207a538c5e4ea913a7e7d2a85e27932e4",
+          ".agents/skills/pumpkin-mob-parity/SKILL.md": "207dc5c06b54d20ce3a36dbaa54a37dc31c03452"
+        }
+      }
+    ]
+  },
+  {
+    "repo": "willjordan615/AutoBattlerWIP",
+    "targets": [
+      "README.md"
+    ],
+    "versions": [
+      {
+        "commit": "511d073ac6c154d60a629765f4b715857db3881f",
+        "blobs": {
+          "AGENTS.md": "a3ac1434fa3ad16073dea42f79a5e3646c0bb883",
+          ".agents/skills/character-animation/SKILL.md": "59337cf691c4a19066286d28348ecb3331306555",
+          ".agents/skills/github-binary-asset-transfer/SKILL.md": "07a3e8ed260b0f87b4e55d5a2221422b4393a26d",
+          ".agents/skills/illustrated-chassis-equipment/SKILL.md": "ae6d8bbd9e2ebaf245e87e4ec473ad55993d094b",
+          ".agents/skills/illustrated-paperdoll/SKILL.md": "54de20551c1d81379f95a6c5f2dd1efc3120dd1f"
+        }
+      },
+      {
+        "commit": "3e4b0d15de416df4bb16a3b05c50c1ba98fddedb",
+        "blobs": {
+          "AGENTS.md": "07a60a79a83358ed4080d48191ba645dd73fc61e",
+          ".agents/skills/character-animation/SKILL.md": "524906d08a4ca6b189d9b11d26e467c2d043374c",
+          ".agents/skills/github-binary-asset-transfer/SKILL.md": "07a3e8ed260b0f87b4e55d5a2221422b4393a26d",
+          ".agents/skills/illustrated-chassis-equipment/SKILL.md": "aee3a8168ca3cf1b6b80cb11b128cabfca7a40c9",
+          ".agents/skills/illustrated-paperdoll/SKILL.md": "427bad5d0807e86769e98845a8d8684941ac6ca8"
+        }
+      }
+    ]
+  },
+  {
+    "repo": "nathawatc/howdy-next",
+    "targets": [
+      "README.md"
+    ],
+    "versions": [
+      {
+        "commit": "dde0416d5594531eb39b87a8a65f8dba0bf33f37",
+        "blobs": {
+          "AGENTS.md": "6607959ee35711fe2759ac4ae26578176b54ecd5"
+        }
+      },
+      {
+        "commit": "abeb75ec9e377e091046e58e2af816fa96f794ff",
+        "blobs": {
+          "AGENTS.md": "a13d4642bc6b8c8352e0d4b217175f9d812c4e6a",
+          ".agents/skills/format-code/SKILL.md": "0e47fcf66bd2d5b25ff358fdbf61b39b9f976c06",
+          ".agents/skills/run-fuzzers/SKILL.md": "2dfcc78bf57352539a8d11d249e61993f76fb31f",
+          ".agents/skills/run-local-ci/SKILL.md": "dd6c9fa7faea114ccd428657596d9d014812bd53",
+          ".agents/skills/run-privileged-e2e/SKILL.md": "201077056b53d17701180bbb24cd108433cfa271",
+          ".agents/skills/update-translations/SKILL.md": "ffc7782d4859c78adfcbaa80440b34145c3b63af",
+          ".agents/skills/verify-changes/SKILL.md": "b90f932a74bd17d374f3046fd20e6c3646bf647d"
+        }
+      }
+    ]
+  },
+  {
+    "repo": "openai/codex",
+    "targets": [
+      "README.md"
+    ],
+    "versions": [
+      {
+        "commit": "d3ee328ee6af47ba540a489bb590cb96acbdd8ba",
+        "blobs": {
+          "AGENTS.md": "25e52619dbcdf49f74ab129364000275d693bd16"
+        }
+      },
+      {
+        "commit": "4875084025582f9443afeb907e2aa20644241dda",
+        "blobs": {
+          "AGENTS.md": "fd0b9ed9e781bdb29bb11a8f62b777ad773fec81"
+        }
+      }
+    ]
+  }
+]
