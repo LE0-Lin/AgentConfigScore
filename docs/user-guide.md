@@ -126,6 +126,8 @@ If a rule moves into a subdirectory, look for `moved` inside it and `scope_lost`
 
 A new exception after an unchanged sentence can trigger `condition_added`. If the requirement also changes wording, `possible_weakening` identifies a candidate recommendation to inspect.
 
+For `review (skill_only)`, follow the reported skill location and check how the agent is instructed to load it. The rule no longer has a matching active AGENTS directive. `removed_list_item` highlights an isolated conditional bullet deletion. Both are [advisory](regression-coverage.md#moving-instructions-into-skills).
+
 ## 5. Exit codes and resolving failures
 
 - **Exit `1` (`diff` / `compare`)**: the regression gate failed. Fix the

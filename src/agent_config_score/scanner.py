@@ -2085,6 +2085,39 @@ def _matching_suppression(finding: Finding, suppressions: tuple[Suppression, ...
     return None
 
 
+def _skill_index(root: Path, names: list[str], patterns: list[str]):
+    """Capture supporting evidence only. Never add skill text to scored sources."""
+    index = defaultdict(list)
+    skipped = 0
+    files = sorted(name for name in names if re.fullmatch(r"\.agents/skills/[^/]+/SKILL\.md", name)
+                   and not _ignored(name, patterns)
+                   and not any(_ignored(str(p), patterns) for p in PurePosixPath(name).parents if p.parts))
+    for number, file in enumerate(files):
+        if number >= 128:
+            skipped += len(files) - number
+            break
+        path = root / file
+        try:
+            target = _scanner_source_target(root, path)
+            if target != path or target.stat().st_size > 256 * 1024:
+                skipped += 1
+                continue
+            text = _read_scanner_source(root, path)
+        except OSError:
+            skipped += 1
+            continue
+        context = _instruction_context(text)
+        candidates, _ = _policy_lines(context)
+        rows = {}
+        for row in _directives(file, context, candidates, review=True):
+            if not row.advisory:
+                rows.setdefault((row.subject, row.polarity), row.source)
+        for (subject, polarity), source in rows.items():
+            if (subject, "neg" if polarity == "pos" else "pos") not in rows:
+                index[subject, polarity].append(source)
+    return dict(index), skipped
+
+
 @dataclass
 class _ScanEvidence:
     texts: dict[str, str]
@@ -2092,6 +2125,8 @@ class _ScanEvidence:
     hidden: set[str]
     matches: dict[tuple[str, int, str], list[tuple[str, ...]]]
     policy: dict[str, tuple[list[tuple[int, str]], list[_Directive]]]
+    skills: dict[tuple[str, str], list[SourceLocation]]
+    skipped_skills: int
 
 
 def _selected_agents(texts: dict[str, str]) -> dict[PurePosixPath, str]:
@@ -2256,7 +2291,8 @@ def _modal_rewrites(before: _TargetView, after: _TargetView):
             if len(subjects) == 1 and len(added[k]) == 1}
 
 
-def _target_changes(before: _TargetView, after: _TargetView, others: dict[str, _TargetView]) -> dict:
+def _target_changes(before: _TargetView, after: _TargetView, others: dict[str, _TargetView],
+                    *, agents: tuple[_ScanEvidence, _ScanEvidence] | None = None) -> dict:
     old_actions = _unpaired_actions(before, after, baseline=True)
     new_actions = _unpaired_actions(after, before, baseline=False)
     unmatched_count = len(before.effective.keys() - after.effective.keys())
@@ -2267,6 +2303,14 @@ def _target_changes(before: _TargetView, after: _TargetView, others: dict[str, _
     replacements = dict(_replacement_lines(before, after)) if unmatched_count and additions else {}
     changes = []
     retained = ambiguous = 0
+    references = {}
+    if agents and agents[1].skills:
+        for file, lines in after.prose.items():
+            if PurePosixPath(file).parent != PurePosixPath("."):
+                continue
+            for line, text in lines:
+                for match in re.finditer(r"(?:\]\(|`)(?:\./)?(\.agents/skills/[\w.-]+/SKILL\.md)[)`]", text):
+                    references.setdefault(match[1], SourceLocation(file, line))
     for subject, rows in before.effective.items():
         if len({r.polarity for r in rows}) > 1:
             ambiguous += 1
@@ -2312,17 +2356,61 @@ def _target_changes(before: _TargetView, after: _TargetView, others: dict[str, _
                 location = additions[0]
         else:
             kind = "missing"
+        extra = {}
+        if agents and kind in {"review", "missing"} and not reason:
+            identity = subject, original.polarity
+            copies = agents[1].skills.get(identity)
+            if copies:
+                # A pointer facilitates discovery but cannot prove invocation.
+                location = next((loc for loc in copies if loc.file in references), copies[0])
+                pointer = references.get(location.file)
+                kind, reason = "review", "skill_only"
+                extra["skill"] = {"matched_in_base": identity in agents[0].skills,
+                                  "reference": asdict(pointer) if pointer else None}
         # A matching source under another profile is a review lead only.
         also_in = []
         for tool, view in others.items():
             matches = view.effective.get(subject, [])
             if matches and all(r.polarity == original.polarity for r in matches):
                 also_in.append({"tool": tool, **asdict(matches[0].source)})
-        changes.append({"kind": kind, "base": asdict(original.source), "also_in": also_in,
+        changes.append({"kind": kind, "base": asdict(original.source), "also_in": also_in, **extra,
                         **({"reason": reason} if reason else {}),
                         "head": asdict(location) if location else None})
+    if agents and not changes:
+        item = _removed_list_item(*agents, before, after)
+        if item:
+            changes.append({"kind": "review", "reason": "removed_list_item", "base": asdict(item),
+                            "head": None, "also_in": []})
     return {"base": before.sources, "head": after.sources, "retained": retained,
             "ambiguous": ambiguous, "changes": changes}
+
+
+def _removed_list_item(base, head, before, after):
+    """A single deleted conditional bullet is observable without guessing a verb."""
+    if before.sources != after.sources or before.sources["unknown"]:
+        return None
+    changed = [name for name in before.prose if base.texts[name] != head.texts[name]]
+    if len(changed) != 1:
+        return None
+    file = changed[0]
+    old, new = base.texts[file].splitlines(), head.texts[file].splitlines()
+    if len(old) != len(new) + 1:
+        return None
+    i = next((i for i, line in enumerate(new) if old[i] != line), len(new))
+    marker = LIST_ITEM.match(old[i])
+    if old[i + 1:] != new[i:] or not marker:
+        return None
+    siblings = {j for j in (i - 1, i + 1) if 0 <= j < len(old)
+                and (other := LIST_ITEM.match(old[j])) and other[1] == marker[1]}
+    if not siblings or (i + 1 < len(old) and old[i + 1].strip() and i + 1 not in siblings):
+        return None
+    body = dict(before.prose[file]).get(i + 1, "")
+    prose = _QUOTED.sub(" ", _instruction_context(body).prose)
+    if not re.search(r"\s(?:if|when|unless)\s+\S", prose, re.I):
+        return None
+    if any(line == body for lines in after.prose.values() for _, line in lines):
+        return None
+    return SourceLocation(file, i + 1)
 
 
 def _directive_review(base: _ScanEvidence, head: _ScanEvidence, targets: tuple[str, ...]) -> dict:
@@ -2342,8 +2430,10 @@ def _directive_review(base: _ScanEvidence, head: _ScanEvidence, targets: tuple[s
         for tool, after in active.items():
             before = _target_view(base, old[tool], target)
             others = {key: view for key, view in active.items() if key != tool}
-            views.append({"target": name, "tool": tool, **_target_changes(before, after, others)})
-    return {"profile": "target-directives-v1", "views": views}
+            agents = (base, head) if tool == "agents" else None
+            views.append({"target": name, "tool": tool, **_target_changes(before, after, others, agents=agents)})
+    return {"profile": "target-directives-v1", "views": views,
+            "skipped_skills": {"base": base.skipped_skills, "head": head.skipped_skills}}
 
 
 def analyze(root: Path, *, suppressions: tuple[Suppression, ...] = ()) -> Report:
@@ -2535,7 +2625,11 @@ def _scan(
             ),
         ),
     )
-    return report, _ScanEvidence(texts, directives, hidden, matches, policy)
+    skills, skipped = {}, 0
+    # The last AGENTS file can disappear in the same change that adds a skill.
+    if collect_policy and paths_by_name.get("SKILL.md"):
+        skills, skipped = _skill_index(root, paths_by_name["SKILL.md"], patterns or [])
+    return report, _ScanEvidence(texts, directives, hidden, matches, policy, skills, skipped)
 
 
 def badge_svg(report: Report) -> str:

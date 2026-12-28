@@ -64,9 +64,12 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path, help="Directory of project checkouts named by repository")
     parser.add_argument("--cache", action="store_true", help="Read raw files named by blob ID under root")
-    parser.add_argument("--screen", action="store_true", help="Run the broader root-file screen")
+    selection = parser.add_mutually_exclusive_group()
+    selection.add_argument("--screen", action="store_true", help="Run the broader root-file screen")
+    selection.add_argument("--skills", action="store_true", help="Include repository skills on both sides")
     args = parser.parse_args()
-    cases = screen() if args.screen else json.loads((HERE / "transitions.json").read_text(encoding="utf-8"))
+    manifest = "skills.json" if args.skills else "transitions.json"
+    cases = screen() if args.screen else json.loads((HERE / manifest).read_text(encoding="utf-8"))
     results = [observe(case, args.root, args.cache) for case in cases]
     counts = Counter(c.get("reason", c["kind"]) for r in results for v in r["views"] for c in v["changes"])
     print(json.dumps({"source": capture_tool_identity().source_sha256, "counts": counts, "results": results}, indent=2))

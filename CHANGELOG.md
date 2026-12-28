@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Trace obligations that leave AGENTS files and appear in repository skills.
+  Target reviews also flag isolated deletions of conditional list items.
+
 - Flag new exceptions and possible changes in requirement strength when
   literal operands move during a rewrite in advisory target reviews.
 
