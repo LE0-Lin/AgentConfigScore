@@ -1,5 +1,44 @@
 # Directive changes on public Markdown files
 
+## Skill migrations
+
+```bash
+PYTHONPATH=src python benchmarks/directive-context/transitions.py /repos --skills
+```
+
+[Seven first-parent pairs](skills.json) include root AGENTS files and
+regular files at `.agents/skills/*/SKILL.md` on both sides. The declared
+target is README.md. Use the same driver with `ef22f64` and the development
+build. Six cases were selected for skill changes and one for an isolated
+deletion. They overlap with earlier replays.
+
+| Project and commit | Matched only in skills | Direct pointer found | Still unresolved |
+| --- | ---: | ---: | ---: |
+| apache/airflow 82b4d575 | 26 | 26 | 0 |
+| rkondratowicz/planning-poker-backend 7b0f6cb0 | 3 | 0 | 0 |
+| organizzolini/codebase f418f63d | 1 | 1 | 4 |
+| Pumpkin-MC/Pumpkin fc1239f4 | 0 | 0 | 0 |
+| willjordan615/AutoBattlerWIP 3e4b0d15 | 0 | 0 | 8 |
+| nathawatc/howdy-next abeb75ec | 0 | 0 | 8 |
+
+The earlier build returned 50 unpaired reviews. The new build locates
+30 of them in skills. Pumpkin retained all 35 recognized root obligations
+while adding four skills. The 20 unresolved items may include paraphrases.
+These counts measure textual evidence, not observed activation or accuracy.
+
+In [Airflow](https://github.com/apache/airflow/commit/82b4d5750d523ae78cc5ceeb4e985ae2f55a473f),
+the prohibition on pushing directly to main moved from AGENTS.md line 281
+to the publishing skill at line 87. The new root file links it at line 180
+and provides fallback instructions when skills are unavailable. In temporary
+copies, restoring the prohibition in the root preserved coverage, removing
+the pointer left a skill match without a reference, and reversing the root
+instruction produced a reversal despite the skill copy.
+
+The [Codex deletion](https://github.com/openai/codex/commit/4875084025582f9443afeb907e2aa20644241dda)
+now yields `removed_list_item` at line 299. This was the only change in the
+239-pair root screen and the original 11-pair replay, which deliberately
+keep reference files outside the scanned trees.
+
 ## First-parent changes in public repositories
 
 Replay [11 selected commits](transitions.json) or the broader

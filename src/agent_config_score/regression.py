@@ -206,6 +206,8 @@ def review_lines(review: dict):
 
     if not review["views"]:
         yield "No sources in the supported profiles."
+    if any(review["skipped_skills"].values()):
+        yield f"Skipped skills: base {review['skipped_skills']['base']}, head {review['skipped_skills']['head']}"
     for view in review["views"]:
         label = f"{view['tool']} / {view['target']}"
         unknown = sorted(set(view["base"]["unknown"] + view["head"]["unknown"]))
@@ -220,13 +222,27 @@ def review_lines(review: dict):
                 label += f" ({change['reason']})"
             key = (label, change["base"]["file"], (change["head"] or {}).get("file"))
             groups.setdefault(key, []).append(change)
-        for (kind, _, _), group in groups.items():
+        for (kind, _, file), group in groups.items():
             if len(group) > 3 and not any(c["also_in"] for c in group):
-                yield f"  {kind}  {len(group)} directives starting at {location(group[0]['base'])} (details in JSON)"
+                destination = f" -> {file}" if file else ""
+                yield f"  {kind}  {len(group)} directives starting at {location(group[0]['base'])}{destination} (details in JSON)"
+                if "skill" in group[0]:
+                    pointer = group[0]["skill"]["reference"]
+                    if pointer:
+                        yield f"    referenced at {location(pointer)}"
+                    existing = sum(c["skill"]["matched_in_base"] for c in group)
+                    if existing:
+                        yield f"    {existing} also present in baseline skills"
                 continue
             for change in group:
                 destination = f" -> {location(change['head'])}" if change["head"] else ""
                 yield f"  {kind}  {location(change['base'])}{destination}"
+                if "skill" in change:
+                    pointer = change["skill"]["reference"]
+                    if pointer:
+                        yield f"    referenced at {location(pointer)}"
+                    if change["skill"]["matched_in_base"]:
+                        yield "    also present in a baseline skill"
                 for other in change["also_in"]:
                     yield f"    also in {other['tool']}  {location(other)}"
 

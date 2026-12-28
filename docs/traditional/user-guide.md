@@ -89,6 +89,8 @@ agent-config-score diff HEAD --target src/app.tsx
 
 原句未變但緊接著新增例外時，可能出現 `condition_added`。如果強制要求改成建議時措辭也有變化，`possible_weakening` 會標出可能對應的新句，供核對。
 
+遇到 `review (skill_only)`，表示生效的 AGENTS 檔案中已找不到原有約束，但在 Skill 中找到相符文字。請核對報告中的位置與載入條件。`removed_list_item` 提示單獨刪除的含條件清單項目。兩者都[僅供複核（英文）](../regression-coverage.md#moving-instructions-into-skills)。
+
 ## 5. 退出碼與處理方式
 
 - **回傳 `1`（`diff` / `compare`）**：未通過回歸門禁。修正指令改動；若確認屬於合理例外，則在基準設定中加入附規則 ID、原因與到期日的排除項目（[可稽核例外（英文）](../../README.md#auditable-exceptions)）。

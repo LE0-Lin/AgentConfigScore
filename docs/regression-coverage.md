@@ -76,6 +76,39 @@ location in another profile, which may have existed before the edit.
 The advisory adds no gate, rule ID or score. See the
 [offline replay](../benchmarks/directive-context/README.md#target-review).
 
+### Moving instructions into skills
+
+When reviewing `compare` or `diff` with `--target`, check the active AGENTS
+chain first. Keeping a prohibition there and copying examples into a skill
+preserves coverage. A matching skill cannot cancel a reversal, weakening
+or scope change in persistent instructions.
+
+If an unmatched obligation appears in a skill, `review (skill_only)` gives
+its former location and a matching skill line. The match requires the same
+normalized subject, condition and polarity. Opposing directives in one
+skill disqualify that subject. ACS prefers a directly referenced match,
+then the first match in path order. In JSON, `skill.reference` locates a
+literal path in a Markdown link or inline code in the active root AGENTS
+file. A null value means no such pointer was found. `skill.matched_in_base`
+indicates whether any inspected baseline skill already had that obligation.
+
+[Codex reads the full instructions on skill selection](https://learn.chatgpt.com/docs/build-skills).
+Check whether the persistent guidance routes the task to the right skill
+and what happens when it is unavailable. A reference alone does not prove
+activation. ACS compares text without executing skills or validating their
+metadata. It inspects up to 128 non-ignored `.agents/skills/*/SKILL.md`
+files per tree in path order, each at most 256 KiB. Unreadable, oversized
+or excess candidates are counted in `skipped_skills`. Ordinary scoring
+does not read these files for migration evidence.
+
+`review (removed_list_item)` records an isolated deletion from an active
+AGENTS list when the item contains a prose condition such as “when API
+behavior changes”. It requires a neighboring list item and unchanged
+surrounding lines. This structural hint can include descriptive text.
+It makes no judgment about the importance of a bullet.
+
+See the [historical replay](../benchmarks/directive-context/README.md#skill-migrations).
+
 ### Which files enter the gate
 
 When `.agentconfigscoreignore` changes, `compare` and `diff` inspect the union
